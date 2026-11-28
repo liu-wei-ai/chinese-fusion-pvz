@@ -1,0 +1,2772 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<title>语文融合大作战 · 1~6年级经典2.5D满血版</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #1c2b18;
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #stage-shell {
+    position: relative;
+    width: min(100vw, calc(100vh * 16 / 9));
+    height: min(100vh, calc(100vw * 9 / 16));
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+    background: #2f5c20;
+  }
+  .screen { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 0.22s ease; }
+  .screen.hidden { opacity: 0; pointer-events: none; z-index: 0; }
+  .screen.active { opacity: 1; pointer-events: auto; z-index: 2; }
+
+  /* ==================== 1. 选关大厅 ==================== */
+  #lobby-screen {
+    background: url('assets/pvz25d_lite/bg_lobby_garden.jpg') center/cover no-repeat;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 1.5% 2.8% 2%;
+  }
+  .lobby-top { position: relative; width: 100%; display: flex; align-items: center; justify-content: center; margin-bottom: 1.4%; }
+  .lobby-left-btns { position: absolute; left: 0; top: 50%; transform: translateY(-50%); display: flex; gap: 8px; }
+  .lobby-util-btns { position: absolute; right: 0; top: 50%; transform: translateY(-50%); display: flex; gap: 8px; }
+
+  .wood-title-board {
+    position: relative;
+    background: linear-gradient(180deg, #b56c32 0%, #8b4b1e 48%, #6d3814 100%);
+    border: 4px solid #4d260c; border-radius: 18px; padding: 0.8% 3.4%;
+    box-shadow: 0 6px 0 #3f1e09, 0 10px 22px rgba(0,0,0,0.38), inset 0 2px 2px rgba(255,220,160,0.45);
+  }
+  .wood-title-board::before, .wood-title-board::after { content: "🌿"; position: absolute; top: -14px; font-size: clamp(18px, 2.2vw, 30px); }
+  .wood-title-board::before { left: 10px; transform: rotate(-18deg); }
+  .wood-title-board::after { right: 10px; transform: rotate(24deg) scaleX(-1); }
+  .wood-title-text {
+    font-size: clamp(22px, 3.4vw, 50px); font-weight: 900; letter-spacing: 3px; color: #fff3c4;
+    text-shadow: 0 3px 0 #5b2c0c, 0 -2px 0 #5b2c0c, 2px 0 0 #5b2c0c, -2px 0 0 #5b2c0c;
+  }
+
+  .wood-pill-btn {
+    background: linear-gradient(180deg, #c2783d 0%, #8f4e21 100%);
+    border: 3px solid #4d260c; border-radius: 999px; padding: 6px 14px;
+    color: #fff6dc; font-size: clamp(11px, 1.2vw, 18px); font-weight: 800; cursor: pointer;
+    box-shadow: 0 4px 0 #42200a, 0 6px 12px rgba(0,0,0,0.28);
+  }
+  .wood-pill-btn:hover { transform: translateY(-2px); filter: brightness(1.07); }
+  .wood-pill-btn.highlight {
+    background: linear-gradient(180deg, #ffcf40 0%, #e0820a 100%);
+    color: #4a2104; border-color: #6b3305;
+  }
+
+  .grade-tabs { display: flex; gap: 1%; width: 68%; margin-bottom: 1.8%; }
+  .grade-tab {
+    position: relative; flex: 1; padding: 0.85% 0.5%;
+    border-radius: 14px 14px 20px 20px; border: 3px solid rgba(55, 25, 8, 0.82);
+    color: #fffdf5; font-size: clamp(13px, 1.5vw, 22px); font-weight: 900; text-align: center; cursor: pointer;
+    text-shadow: 0 2px 2px rgba(0,0,0,0.55); box-shadow: 0 5px 0 rgba(0,0,0,0.35); transition: transform 0.15s;
+  }
+  .grade-tab::before { content: "🌱"; position: absolute; top: -15px; left: 50%; transform: translateX(-50%); font-size: clamp(12px, 1.25vw, 18px); }
+  .grade-tab[data-g="1"] { background: linear-gradient(180deg, #ffcf40, #e58e12); }
+  .grade-tab[data-g="2"] { background: linear-gradient(180deg, #cf8344, #9b5220); }
+  .grade-tab[data-g="3"] { background: linear-gradient(180deg, #74c438, #448c19); }
+  .grade-tab[data-g="4"] { background: linear-gradient(180deg, #4fa4eb, #2468b5); }
+  .grade-tab[data-g="5"] { background: linear-gradient(180deg, #a766e3, #6d33b3); }
+  .grade-tab[data-g="6"] { background: linear-gradient(180deg, #e86187, #b52d57); }
+  .grade-tab.active {
+    transform: translateY(-4px) scale(1.07); border-color: #fff5b8;
+    box-shadow: 0 0 0 3px #f39c12, 0 8px 18px rgba(255, 200, 40, 0.55); z-index: 2;
+  }
+
+  .level-cards-row { display: flex; gap: 2.2%; width: 60%; flex: 1; max-height: 62%; }
+  .level-card {
+    flex: 1; background: linear-gradient(180deg, #b87035 0%, #8c4d20 100%);
+    border: 4px solid #4d260c; border-radius: 18px; padding: 8px;
+    box-shadow: 0 8px 0 #3f1e09, 0 14px 26px rgba(0,0,0,0.42); display: flex; transition: transform 0.16s;
+  }
+  .level-card:hover { transform: translateY(-4px); }
+  .level-parchment {
+    flex: 1; background: radial-gradient(circle at 50% 35%, #fff6dc 0%, #f4dfae 75%, #e6c687 100%);
+    border: 2px solid #c99d55; border-radius: 11px; padding: 10px 10px 12px;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center;
+  }
+  .level-title { font-size: clamp(15px, 1.75vw, 25px); font-weight: 900; color: #4b280e; }
+  .level-sub { font-size: clamp(10px, 0.95vw, 14px); color: #7d5228; font-weight: 700; margin-top: 2px; }
+  .level-art-wrap { flex: 1; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 0; }
+  .level-art-wrap img { max-width: 78%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 5px 6px rgba(80,45,10,0.28)); }
+  .level-stars { font-size: clamp(14px, 1.5vw, 22px); color: #ffbe16; text-shadow: 0 2px 0 #9e5c00; letter-spacing: 2px; margin-bottom: 6px; }
+  .start-btn {
+    width: 88%; padding: 8px 0; border-radius: 14px; border: 3px solid #1d6412;
+    background: linear-gradient(180deg, #7be639 0%, #43b618 60%, #2d8f0c 100%);
+    color: #fff; font-size: clamp(15px, 1.65vw, 24px); font-weight: 900; letter-spacing: 3px; cursor: pointer;
+    box-shadow: 0 4px 0 #1b590f, inset 0 2px 2px rgba(255,255,255,0.55);
+  }
+  .start-btn:hover { filter: brightness(1.07); }
+
+  /* ==================== 2. 实战界面 ==================== */
+  #battle-screen { background: #2f5c20; }
+  #game-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer; }
+
+  /* 顶部自动分步Tab卡槽 + 实用工具栏（电脑1280x720 & 手机横屏844x390 100%零溢出零重叠） */
+  .battle-hud-top {
+    position: absolute; top: 1%; left: 1%; right: 1%; height: 17.5%;
+    display: flex; align-items: stretch; justify-content: space-between; gap: 1%;
+    pointer-events: none; z-index: 10;
+  }
+  .seed-bank {
+    pointer-events: auto; height: 100%; flex: 0 1 61%; min-width: 0;
+    display: flex; align-items: stretch; gap: 6px; padding: 4px 7px;
+    background: linear-gradient(180deg, #b86f34 0%, #86481c 55%, #693511 100%);
+    border: 3px solid #48220a; border-radius: 14px;
+    box-shadow: 0 5px 0 #3a1b07, 0 8px 18px rgba(0,0,0,0.42);
+  }
+  .sun-counter {
+    flex: 0 0 auto; min-width: clamp(54px, 6.2vw, 96px);
+    background: linear-gradient(180deg, #7f4318 0%, #5c2d0d 100%);
+    border: 2.5px solid #3f1c07; border-radius: 10px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2px 4px;
+  }
+  .sun-row { display: flex; align-items: center; gap: 2px; font-size: clamp(12px, 1.3vw, 20px); }
+  #sun-value { font-size: clamp(14px, 1.7vw, 25px); font-weight: 900; color: #fff6d1; }
+  #combo-badge {
+    font-size: clamp(8px, 0.78vw, 11px); font-weight: 900; color: #ffe066;
+    background: rgba(230, 80, 10, 0.85); border-radius: 999px; padding: 0 5px; display: none;
+  }
+  #combo-badge.show { display: inline-block; }
+
+  .card-tray-shell {
+    flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 3px;
+  }
+  .step-tabs-bar {
+    display: flex; align-items: center; gap: 4px; flex: 0 0 auto;
+  }
+  .step-tab-btn {
+    flex: 1 1 0; padding: 2px 6px; border-radius: 8px;
+    border: 2px solid rgba(255,255,255,0.35);
+    font-size: clamp(9px, 0.95vw, 13px); font-weight: 900; color: #fff9db;
+    cursor: pointer; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    opacity: 0.72; transition: all 0.12s;
+  }
+  .step-tab-btn.slotA { background: linear-gradient(180deg, #339af0, #1864ab); }
+  .step-tab-btn.slotB { background: linear-gradient(180deg, #ff922b, #d9480f); }
+  .step-tab-btn.slotC { background: linear-gradient(180deg, #fcc419, #e67700); color: #4a2000; }
+  .step-tab-btn.active {
+    opacity: 1; border-color: #fff9db;
+    box-shadow: 0 0 0 2px #ffe066, 0 2px 8px rgba(255,212,59,0.55);
+  }
+  .step-tab-btn.tab-hint { animation: cardPulse 0.8s infinite alternate; opacity: 1; }
+
+  .card-tray {
+    flex: 1 1 0; min-height: 0; width: 100%;
+    display: flex; align-items: stretch; gap: 4px; overflow: hidden;
+  }
+
+  .seed-card {
+    position: relative; flex: 1 1 0; min-width: 0; max-width: clamp(54px, 5.8vw, 82px); height: 100%;
+    background: linear-gradient(180deg, #fff9e6 0%, #f1d9a2 100%);
+    border: 2px solid #6b3b15; border-radius: 8px;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 2px 1px 2px; cursor: grab; box-shadow: 0 2px 0 #48240b;
+    transition: transform 0.12s, box-shadow 0.12s;
+  }
+  .seed-card:active { cursor: grabbing; }
+  .seed-card.selected {
+    transform: translateY(-2px) scale(1.04); border-color: #ffe047;
+    box-shadow: 0 0 0 2.5px #ff922b, 0 4px 10px rgba(255, 200, 40, 0.75); z-index: 3;
+  }
+  .seed-card.hint-glow { animation: cardPulse 0.8s infinite alternate; border-color: #fff3bf; z-index: 4; }
+  @keyframes cardPulse {
+    from { transform: scale(1); box-shadow: 0 0 0 2px #ffd43b, 0 0 10px #ffd43b; }
+    to { transform: scale(1.05); box-shadow: 0 0 0 3px #ff922b, 0 0 18px #ffe066; }
+  }
+  .seed-card.disabled { opacity: 0.48; filter: grayscale(0.45); }
+  .seed-card img { height: 52%; max-width: 86%; object-fit: contain; pointer-events: none; }
+  .seed-card-label {
+    background: #fff8de; border: 1.5px solid #7d481a; border-radius: 999px; padding: 0 4px;
+    font-size: clamp(9px, 0.95vw, 14px); font-weight: 900; color: #3d1f09;
+    max-width: 96%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+  }
+  .seed-card-cost {
+    position: absolute; top: 1px; right: 2px; font-size: clamp(7px, 0.7vw, 10px); font-weight: 900;
+    color: #8f4700; background: rgba(255, 240, 170, 0.92); border-radius: 4px; padding: 0 2px; pointer-events: none;
+  }
+  @media (max-height: 460px) {
+    .battle-hud-top { height: 21%; }
+    .step-tab-btn { padding: 1px 4px; font-size: 9px; border-width: 1.5px; }
+    .seed-card { padding: 1px; border-width: 1.5px; }
+    .seed-card img { height: 48%; }
+    .seed-card-label { font-size: 10px; padding: 0 3px; border-width: 1px; line-height: 1.1; }
+    .seed-card-cost { display: none; }
+    .coach-bar { padding: 3px 14px 3px 6px; }
+    .coach-avatar { width: 24px; height: 24px; }
+    #coach-text { font-size: 11px; }
+  }
+
+  /* 右上角工具栏（严格限定在 37% 宽以内，电脑与手机横屏绝不重叠出界） */
+  .battle-hud-right {
+    pointer-events: auto; flex: 0 1 37%; min-width: 0;
+    display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 4px;
+  }
+  .hud-tools-row { display: flex; align-items: center; justify-content: flex-end; gap: 4px; width: 100%; }
+  .tool-btn {
+    height: clamp(24px, 3vw, 40px); padding: 0 clamp(4px, 0.65vw, 9px);
+    background: linear-gradient(180deg, #c67c3f, #8f4d1f);
+    border: 2.5px solid #48220a; border-radius: 10px;
+    color: #fff6dc; font-size: clamp(9px, 0.95vw, 14px); font-weight: 900; cursor: pointer;
+    display: flex; align-items: center; gap: 2px; box-shadow: 0 2.5px 0 #3a1b07;
+    white-space: nowrap; flex-shrink: 1;
+  }
+  .tool-btn:hover { filter: brightness(1.08); }
+  .tool-btn.active { background: linear-gradient(180deg, #ff922b, #d9480f); border-color: #fff3bf; }
+  .tool-btn.ult-ready {
+    background: linear-gradient(180deg, #ffe066, #f08c00); color: #4a1e00;
+    border-color: #fff9db; animation: cardPulse 0.7s infinite alternate;
+  }
+
+  /* 顶部本关待净化字块收集槽 */
+  .targets-bar {
+    display: flex; align-items: center; gap: 4px; max-width: 100%; overflow: hidden;
+    background: rgba(65, 32, 8, 0.85); border: 2px solid #c99d55; border-radius: 999px;
+    padding: 2px 8px;
+  }
+  .targets-title { font-size: clamp(8px, 0.85vw, 12px); color: #ffe8a3; font-weight: 800; white-space: nowrap; }
+  .target-chip {
+    font-size: clamp(8px, 0.88vw, 13px); font-weight: 900; white-space: nowrap;
+    padding: 1px 5px; border-radius: 7px;
+    background: rgba(255,255,255,0.16); color: #e9ecef; border: 1px solid rgba(255,255,255,0.28);
+  }
+  .target-chip.done {
+    background: linear-gradient(180deg, #ffe066, #f59f00); color: #4a2000;
+    border-color: #fff9db; box-shadow: 0 0 6px rgba(255,212,59,0.7);
+  }
+
+  /* 底部常驻小豆博士引导气泡 */
+  .coach-bar {
+    position: absolute; bottom: 1.5%; left: 50%; transform: translateX(-50%);
+    max-width: 82%; display: flex; align-items: center; gap: 10px;
+    background: linear-gradient(180deg, rgba(255, 249, 224, 0.96), rgba(242, 214, 152, 0.96));
+    border: 3.5px solid #6b3812; border-radius: 999px; padding: 6px 20px 6px 10px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.42); z-index: 14; pointer-events: none;
+  }
+  .coach-avatar {
+    width: clamp(32px, 3.2vw, 44px); height: clamp(32px, 3.2vw, 44px); border-radius: 50%;
+    background: #d8f5a2; border: 2.5px solid #2b8a3e;
+    display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0;
+  }
+  .coach-avatar img { width: 88%; height: 88%; object-fit: contain; }
+  #coach-text { font-size: clamp(12px, 1.2vw, 17px); font-weight: 900; color: #4a2307; }
+
+  #fusion-banner {
+    position: absolute; top: 18%; left: 50%; transform: translateX(-50%);
+    background: linear-gradient(180deg, #fff6d1, #f3cd78); border: 4px solid #7d4515; border-radius: 18px;
+    padding: 8px 26px; text-align: center; box-shadow: 0 8px 22px rgba(0,0,0,0.4);
+    display: none; z-index: 16; pointer-events: none;
+  }
+  #fusion-banner.show { display: block; }
+  .fb-formula { font-size: clamp(16px, 1.75vw, 25px); font-weight: 900; color: #5c2905; }
+  .fb-rhyme { font-size: clamp(12px, 1.15vw, 15px); font-weight: 700; color: #8c4810; margin-top: 2px; }
+
+  #toast-banner {
+    position: absolute; bottom: 11.5%; left: 50%; transform: translateX(-50%);
+    background: rgba(65, 32, 8, 0.92); border: 2.5px solid #ffd43b; border-radius: 999px;
+    padding: 6px 20px; color: #fff8de; font-size: clamp(11px, 1.15vw, 16px); font-weight: 800;
+    opacity: 0; pointer-events: none; transition: opacity 0.22s; z-index: 18; white-space: nowrap;
+  }
+  #toast-banner.show { opacity: 1; }
+
+  /* 拖拽半透明虚影 */
+  #drag-ghost {
+    position: fixed; pointer-events: none; z-index: 99; display: none;
+    transform: translate(-50%, -50%); text-align: center;
+  }
+  #drag-ghost img { width: 72px; height: 72px; object-fit: contain; opacity: 0.88; filter: drop-shadow(0 6px 10px rgba(0,0,0,0.45)); }
+  #drag-ghost span {
+    display: block; background: #fff8de; border: 2px solid #7d481a; border-radius: 999px;
+    padding: 1px 8px; font-size: 13px; font-weight: 900; color: #4a2104;
+  }
+
+  /* 通用弹窗 */
+  .overlay-mask {
+    position: absolute; inset: 0; background: rgba(10, 22, 8, 0.62);
+    display: none; align-items: center; justify-content: center; z-index: 30;
+  }
+  .overlay-mask.show { display: flex; }
+  .modal-card {
+    width: min(84%, 640px); background: linear-gradient(180deg, #b56c32, #83451b);
+    border: 5px solid #48220a; border-radius: 22px; padding: 10px; box-shadow: 0 20px 50px rgba(0,0,0,0.55);
+  }
+  .modal-inner { background: #faf0d4; border: 2px solid #c99d55; border-radius: 14px; padding: 18px 24px; color: #4b260c; }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .modal-close { background: #d9480f; color: #fff; border: none; border-radius: 10px; padding: 6px 14px; font-weight: 900; cursor: pointer; }
+  .modal-body { font-size: 15px; line-height: 1.75; max-height: 54vh; overflow-y: auto; }
+  .modal-body ul { padding-left: 20px; }
+  .modal-body li { margin-bottom: 8px; }
+  .intro-targets { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 12px 0; }
+  .intro-chip {
+    background: #fff8d6; border: 2px solid #b8620a; border-radius: 10px;
+    padding: 4px 12px; font-weight: 900; font-size: 16px; color: #4b2407;
+  }
+  .tone-wheel-box {
+    background: radial-gradient(circle, #fff8e1 0%, #f2d594 100%);
+    border: 5px solid #6b3812; border-radius: 26px; padding: 18px 24px; text-align: center; min-width: 310px;
+  }
+  .tone-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .tone-btn {
+    padding: 12px 14px; border-radius: 16px; border: 3px solid #9e5c0a;
+    background: linear-gradient(180deg, #fffdf0, #ffe28a); color: #4d2608;
+    font-size: 19px; font-weight: 900; cursor: pointer; box-shadow: 0 4px 0 #8a4c08;
+  }
+  .quiz-opt-btn {
+    display: block; width: 100%; margin-top: 10px; padding: 11px 16px;
+    border-radius: 14px; border: 3px solid #9e5c0a; background: #fff9e6;
+    color: #4b2407; font-size: 16px; font-weight: 900; cursor: pointer; text-align: left;
+  }
+  .quiz-opt-btn:hover { background: #ffe8a3; }
+  .result-btns { display: flex; gap: 12px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<div id="stage-shell">
+  <!-- 1. 选关大厅 -->
+  <section id="lobby-screen" class="screen active">
+    <div class="lobby-top">
+      <div class="lobby-left-btns">
+        <button class="wood-pill-btn highlight" onclick="openModal('help')">📖 玩法说明</button>
+        <button class="wood-pill-btn" onclick="toggleFullscreen()">⛶ 全屏</button>
+      </div>
+      <div class="wood-title-board"><div class="wood-title-text">语文融合大作战</div></div>
+      <div class="lobby-util-btns">
+        <button class="wood-pill-btn" onclick="openModal('handbook')">图鉴</button>
+        <button class="wood-pill-btn" id="btn-mistakes" onclick="openModal('mistakes')">错题本</button>
+        <button class="wood-pill-btn" onclick="openModal('report')">战报</button>
+      </div>
+    </div>
+    <div class="grade-tabs" id="grade-tabs"></div>
+    <div class="level-cards-row" id="level-cards-row"></div>
+  </section>
+
+  <!-- 2. 经典 5x8 草坪实战 -->
+  <section id="battle-screen" class="screen hidden">
+    <canvas id="game-canvas" width="1600" height="900"></canvas>
+
+    <div class="battle-hud-top">
+      <div class="seed-bank">
+        <div class="sun-counter">
+          <div class="sun-row"><span>☀️</span><span id="sun-value">300</span></div>
+          <span id="combo-badge">2连击</span>
+        </div>
+        <div class="card-tray-shell">
+          <div class="step-tabs-bar" id="step-tabs-bar"></div>
+          <div class="card-tray" id="card-tray"></div>
+        </div>
+      </div>
+
+      <div class="battle-hud-right">
+        <div class="hud-tools-row">
+          <button class="tool-btn" id="btn-hint" title="两级智能提示 (快捷键 H)">💡 提示</button>
+          <button class="tool-btn" id="btn-shovel" title="铲除种错的植物">🪓 铲子</button>
+          <button class="tool-btn" id="btn-slow" title="慢速模式（适合低年级）">🐢 慢速</button>
+          <button class="tool-btn" id="btn-ult" title="满100%释放全屏学霸大招">⚡ 大招 <span id="ult-pct">35%</span></button>
+          <button class="tool-btn" id="btn-sound" title="开关音效语音">🔊</button>
+          <button class="tool-btn" id="btn-pause" title="暂停菜单 (空格键)">⏸</button>
+        </div>
+        <div class="targets-bar" id="targets-bar"></div>
+      </div>
+    </div>
+
+    <div id="fusion-banner"><div class="fb-formula" id="fb-formula"></div><div class="fb-rhyme" id="fb-rhyme"></div></div>
+    <div id="toast-banner"></div>
+
+    <!-- 底部小豆博士常驻引导条 -->
+    <div class="coach-bar">
+      <div class="coach-avatar"><img src="assets/pvz25d_lite/plant_pea.png" alt="小豆博士" /></div>
+      <div id="coach-text">小豆博士：选左侧蓝色卡种下，再选金色卡合体进化！</div>
+    </div>
+
+    <!-- 开局关卡简报弹窗（点开始才出怪） -->
+    <div id="intro-overlay" class="overlay-mask">
+      <div class="modal-card"><div class="modal-inner" style="text-align:center">
+        <h2 id="intro-title" style="font-size:26px;margin-bottom:6px"></h2>
+        <p id="intro-goal" style="font-size:15px;color:#7a4514;font-weight:700"></p>
+        <div class="intro-targets" id="intro-targets"></div>
+        <p id="intro-tip" style="font-size:15px;background:#fff7d6;padding:10px 14px;border-radius:12px;border:2px dashed #c99d55;margin-bottom:14px"></p>
+        <button class="start-btn" style="width:65%;font-size:20px" onclick="confirmIntroStart()">知道啦，开始战斗！</button>
+      </div></div>
+    </div>
+
+    <!-- 四声调宝石轮盘 -->
+    <div id="tone-wheel-overlay" class="overlay-mask">
+      <div class="tone-wheel-box">
+        <div style="font-size:20px;font-weight:900;color:#522809" id="tone-wheel-title">选择声调完成合体！</div>
+        <div class="tone-grid" id="tone-grid"></div>
+      </div>
+    </div>
+
+    <!-- 智慧大太阳 3秒快问快答 -->
+    <div id="quiz-overlay" class="overlay-mask">
+      <div class="modal-card"><div class="modal-inner">
+        <h2 style="font-size:22px;color:#b85d00;margin-bottom:8px">🌟 智慧大太阳 · 答对暴击 +80 阳光！</h2>
+        <p id="quiz-q" style="font-size:17px;font-weight:900;margin-bottom:8px"></p>
+        <div id="quiz-opts"></div>
+        <p id="quiz-exp" style="margin-top:12px;font-size:14px;font-weight:800;color:#2b8a3e;display:none"></p>
+      </div></div>
+    </div>
+
+    <!-- 暂停菜单面板 -->
+    <div id="pause-overlay" class="overlay-mask">
+      <div class="modal-card"><div class="modal-inner" style="text-align:center">
+        <h2 style="font-size:26px;margin-bottom:6px">⏸ 暂停一下</h2>
+        <p style="font-size:15px;color:#7a4514">可以先和孩子讲解一下拼读规则，再继续哦！</p>
+        <div class="result-btns">
+          <button class="start-btn" style="width:auto;padding:8px 24px;font-size:17px" onclick="resumeGame()">继续战斗</button>
+          <button class="wood-pill-btn" onclick="replayCurrent()">重新开始</button>
+          <button class="wood-pill-btn" onclick="backToLobby()">返回选关大厅</button>
+        </div>
+      </div></div>
+    </div>
+
+    <!-- 过关/失败结算弹窗 -->
+    <div id="result-overlay" class="overlay-mask">
+      <div class="modal-card"><div class="modal-inner" style="text-align:center">
+        <h2 id="res-title" style="font-size:28px;margin-bottom:8px"></h2>
+        <div id="res-stars" style="font-size:36px;color:#ffbe16;margin-bottom:8px"></div>
+        <p id="res-desc" style="font-size:15px;font-weight:700"></p>
+        <div class="result-btns">
+          <button class="wood-pill-btn" onclick="replayCurrent()">再玩一次</button>
+          <button class="start-btn" style="width:auto;padding:8px 24px;font-size:17px" id="btn-next-lv" onclick="playNext()">下一关</button>
+          <button class="wood-pill-btn" onclick="backToLobby()">返回大厅</button>
+        </div>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- 通用信息弹窗（玩法说明 / 图鉴 / 错题本 / 战报） -->
+  <div id="modal-overlay" class="overlay-mask" onclick="if(event.target===this) closeModal()">
+    <div class="modal-card"><div class="modal-inner">
+      <div class="modal-head"><h2 id="modal-title"></h2><button class="modal-close" onclick="closeModal()">关闭</button></div>
+      <div class="modal-body" id="modal-body"></div>
+    </div></div>
+  </div>
+</div>
+
+<div id="drag-ghost"><img id="ghost-img" src="" /><span id="ghost-label"></span></div>
+
+<script>
+/**
+ * 跨年级植物杂交合体规则与启发式诊断引擎
+ * 同时支持：
+ * 1. 拼音合成引擎 (engineType === 'pinyin')：声母 + 介母(可选) + 带调韵母，含标调规则与 j/q/x 去点规则
+ * 2. 语文配方引擎 (engineType === 'recipe')：偏旁造字、多音字破盾、成语辨字、古诗上下句配对
+ */
+
+const VALID_SYLLABLES = new Set((
+  'a o e ai ei ao ou an en ang eng er yi ya yao ye you yan yin yang ying yong wu wa wo wai wei wan wen wang weng yu yue yuan yun ' +
+  'ba bo bai bei bao ban ben bang beng bi biao bie bian bin bing bu ' +
+  'pa po pai pei pao pou pan pen pang peng pi piao pie pian pin ping pu ' +
+  'ma mo me mai mei mao mou man men mang meng mi miao mie miu mian min ming mu ' +
+  'fa fo fei fou fan fen fang feng fu ' +
+  'da de dai dei dao dou dan den dang deng dong di dia diao die diu dian ding du duo dui duan dun ' +
+  'ta te tai tao tou tan tang teng tong ti tiao tie tian ting tu tuo tui tuan tun ' +
+  'na ne nai nei nao nou nan nen nang neng nong ni niao nie niu nian nin niang ning nu nuo nuan nü nüe ' +
+  'la le lai lei lao lou lan lang leng long li lia liao lie liu lian lin liang ling lu luo luan lun lü lüe ' +
+  'ga ge gai gei gao gou gan gen gang geng gong gu gua guo guai gui guan gun guang ' +
+  'ka ke kai kei kao kou kan ken kang keng kong ku kua kuo kuai kui kuan kun kuang ' +
+  'ha he hai hei hao hou han hen hang heng hong hu hua huo huai hui huan hun huang ' +
+  'ji jia jiao jie jiu jian jin jiang jing jiong ju jue juan jun ' +
+  'qi qia qiao qie qiu qian qin qiang qing qiong qu que quan qun ' +
+  'xi xia xiao xie xiu xian xin xiang xing xiong xu xue xuan xun ' +
+  'zha zhe zhi zhai zhei zhao zhou zhan zhen zhang zheng zhong zhu zhua zhuo zhuai zhui zhuan zhun zhuang ' +
+  'cha che chi chai chao chou chan chen chang cheng chong chu chua chuo chuai chui chuan chun chuang ' +
+  'sha she shi shai shei shao shou shan shen shang sheng shu shua shuo shuai shui shuan shun shuang ' +
+  're ri rao rou ran ren rang reng rong ru ruo rui ruan run ' +
+  'za ze zi zai zei zao zou zan zen zang zeng zong zu zuo zui zuan zun ' +
+  'ca ce ci cai cao cou can cen cang ceng cong cu cuo cui cuan cun ' +
+  'sa se si sai sao sou san sen sang seng song su suo sui suan sun'
+).split(/\s+/));
+
+const TONE_MAP = {
+  a: ['ā', 'á', 'ǎ', 'à'],
+  o: ['ō', 'ó', 'ǒ', 'ò'],
+  e: ['ē', 'é', 'ě', 'è'],
+  i: ['ī', 'í', 'ǐ', 'ì'],
+  u: ['ū', 'ú', 'ǔ', 'ù'],
+  ü: ['ǖ', 'ǘ', 'ǚ', 'ǜ']
+};
+
+const REVERSE_TONE = {};
+Object.keys(TONE_MAP).forEach((vowel) => {
+  TONE_MAP[vowel].forEach((ch, idx) => {
+    REVERSE_TONE[ch] = { base: vowel, tone: idx + 1 };
+  });
+});
+
+// 标调口诀：有a找a，没a找o e，i u并列标在后
+function applyTone(fin, tone) {
+  if (!tone || tone < 1 || tone > 4) return fin;
+  let idx = -1;
+  if (fin.indexOf('a') >= 0) idx = fin.indexOf('a');
+  else if (fin.indexOf('o') >= 0) idx = fin.indexOf('o');
+  else if (fin.indexOf('e') >= 0) idx = fin.indexOf('e');
+  else if (fin.indexOf('iu') >= 0) idx = fin.indexOf('u');
+  else if (fin.indexOf('ui') >= 0) idx = fin.indexOf('i');
+  else {
+    for (let i = 0; i < fin.length; i++) {
+      if ('iuü'.indexOf(fin[i]) >= 0) {
+        idx = i;
+        break;
+      }
+    }
+  }
+  if (idx < 0) return fin;
+  const ch = fin[idx];
+  return fin.slice(0, idx) + TONE_MAP[ch][tone - 1] + fin.slice(idx + 1);
+}
+
+function stripTone(py) {
+  let base = '';
+  let tone = 0;
+  for (let i = 0; i < py.length; i++) {
+    const info = REVERSE_TONE[py[i]];
+    if (info) {
+      base += info.base;
+      tone = info.tone;
+    } else {
+      base += py[i];
+    }
+  }
+  return { base, tone };
+}
+
+const MEDIAL_TAILS = {
+  i: ['a', 'ao', 'an', 'ang', 'ong'],
+  u: ['a', 'o', 'ai', 'an', 'ang'],
+  ü: ['an']
+};
+
+const JQX = ['j', 'q', 'x', 'y'];
+
+function removeUDots(str) {
+  return str
+    .replace(/ü/g, 'u')
+    .replace(/ǖ/g, 'ū')
+    .replace(/ǘ/g, 'ú')
+    .replace(/ǚ/g, 'ǔ')
+    .replace(/ǜ/g, 'ù');
+}
+
+// 检验中槽（介母火炬花）能否与左槽（声母豌豆）结合
+function checkMedialStep(level, slotAVal, slotBVal) {
+  if (level.engineType !== 'pinyin') {
+    const ok = (level.recipes || []).some((r) => r.a === slotAVal && r.b === slotBVal);
+    return ok
+      ? { ok: true, msg: `${slotAVal} + ${slotBVal} 就位！快拖入最后一步完成合体！` }
+      : { ok: false, msg: `${slotAVal} 和 ${slotBVal} 不能搭配哦，换一张试试！` };
+  }
+
+  if (JQX.indexOf(slotAVal) >= 0 && slotBVal === 'u') {
+    return { ok: false, msg: 'j q x 从不和 u 交朋友，它们只和 i、ü 一起玩！' };
+  }
+  const tails = MEDIAL_TAILS[slotBVal] || [];
+  for (let i = 0; i < tails.length; i++) {
+    let test = slotAVal + slotBVal + tails[i];
+    if (JQX.indexOf(slotAVal) >= 0) test = removeUDots(test);
+    if (VALID_SYLLABLES.has(test)) {
+      const shownMed = JQX.indexOf(slotAVal) >= 0 ? removeUDots(slotBVal) : slotBVal;
+      return {
+        ok: true,
+        shownMed,
+        msg: `介母小桥架好啦：${slotAVal} + ${shownMed}，快拖韵母向日葵合体！`
+      };
+    }
+  }
+
+  if ('bpmf'.indexOf(slotAVal) >= 0 && slotBVal === 'u') {
+    return { ok: false, msg: `${slotAVal} 后面不能接介母 u 拼三拼音节哦！` };
+  }
+  if (['g', 'k', 'h', 'zh', 'ch', 'sh', 'r', 'z', 'c', 's'].indexOf(slotAVal) >= 0 && slotBVal !== 'u') {
+    return { ok: false, msg: `${slotAVal} 只喜欢介母 u 当小桥，不接 ${slotBVal} 哦！` };
+  }
+  return { ok: false, msg: `${slotAVal} 和介母 ${slotBVal} 连不成三拼音节哦！` };
+}
+
+// 检验最终合体（两槽或三槽）
+function checkFinalFusion(level, slotAVal, slotBVal, slotCVal, variantVal) {
+  if (level.engineType === 'pinyin') {
+    const tone = Number(variantVal) || 1;
+    const rawFin = slotCVal;
+    const tonedFin = applyTone(rawFin, tone);
+
+    if (slotBVal && !(MEDIAL_TAILS[slotBVal] || []).includes(rawFin)) {
+      if (slotBVal === 'i' && rawFin === 'e') {
+        return { ok: false, msg: 'ie 自己就是一个复韵母，不需要介母火炬 i 哦！' };
+      }
+      if (slotBVal === 'u' && rawFin === 'i') {
+        return { ok: false, msg: 'ui 自己就是一个复韵母，不需要介母火炬 u 哦！' };
+      }
+      return { ok: false, msg: `介母 ${slotBVal} 和韵母 ${rawFin} 连不成三拼韵母，融合失败！` };
+    }
+
+    if (JQX.includes(slotAVal) && (slotBVal === 'u' || (!slotBVal && rawFin.startsWith('u')))) {
+      return { ok: false, msg: '记住口诀：j q x 小淘气，从不和 u 在一起！' };
+    }
+
+    const rawCombined = slotAVal + (slotBVal || '') + rawFin;
+    let checkBase = rawCombined;
+    let shownMed = slotBVal || '';
+    let shownFin = tonedFin;
+    let uDotsRemoved = false;
+
+    if (JQX.includes(slotAVal) && rawCombined.includes('ü')) {
+      checkBase = removeUDots(rawCombined);
+      shownMed = removeUDots(shownMed);
+      shownFin = removeUDots(shownFin);
+      uDotsRemoved = true;
+    }
+
+    if (!VALID_SYLLABLES.has(checkBase)) {
+      if (['g', 'k', 'h', 'zh', 'ch', 'sh'].includes(slotAVal) && /^[iü]/.test(rawFin)) {
+        return { ok: false, msg: `${slotAVal} 不能直接和 i、ü 开头的韵母相拼哦！` };
+      }
+      if (['z', 'c', 's', 'zh', 'ch', 'sh', 'r'].includes(slotAVal) && rawFin === 'ü') {
+        return { ok: false, msg: `平翘舌声母 ${slotAVal} 不能和 ü 相拼哦！` };
+      }
+      return {
+        ok: false,
+        msg: `${slotAVal}${slotBVal ? '-' + slotBVal : ''}-${rawFin} 不是普通话里的真音节，换张卡片试试！`
+      };
+    }
+
+    const fullPy = slotAVal + shownMed + shownFin;
+    const dictItem = (level.dict && level.dict[fullPy]) || null;
+    const isThree = Boolean(slotBVal);
+    return {
+      ok: true,
+      key: fullPy,
+      display: dictItem ? `${fullPy} ${dictItem.ch}` : fullPy,
+      shortLabel: fullPy,
+      hanzi: dictItem ? dictItem.ch : '',
+      subDisplay: dictItem ? dictItem.w : (isThree ? '三拼音节' : '两拼音节'),
+      speak: dictItem ? `${dictItem.ch}，${dictItem.w}` : fullPy,
+      rhyme: uDotsRemoved
+        ? '小 ü 见了 j q x，擦掉眼泪（去两点）还读 ü！'
+        : (isThree ? '声轻介快韵母响，三音连读很顺当！' : '前音轻短后音重，两音相连猛一碰！'),
+      power: isThree ? 'three' : 'two',
+      formula: [slotAVal, shownMed, shownFin].filter(Boolean).join(' + ')
+    };
+  }
+
+  // recipe 模式（2～5年级及综合题型）
+  const chosenC = variantVal || slotCVal;
+  const wrongKey = `${slotAVal}|${slotBVal || ''}|${chosenC}`;
+  if (level.wrongHints && level.wrongHints[wrongKey]) {
+    return { ok: false, msg: level.wrongHints[wrongKey] };
+  }
+  if (level.wrongHints && level.wrongHints[`*|${chosenC}`]) {
+    return { ok: false, msg: level.wrongHints[`*|${chosenC}`] };
+  }
+
+  const matched = (level.recipes || []).find(
+    (r) => r.a === slotAVal && (r.b || '') === (slotBVal || '') && r.c === chosenC
+  );
+
+  if (!matched) {
+    return {
+      ok: false,
+      msg: level.defaultWrongHint
+        ? level.defaultWrongHint(slotAVal, chosenC)
+        : `「${slotAVal}」和「${chosenC}」搭不到一块儿哦，再仔细看看提示吧！`
+    };
+  }
+
+  return {
+    ok: true,
+    key: matched.key,
+    display: matched.display,
+    shortLabel: matched.shortLabel || matched.display,
+    hanzi: matched.hanzi || matched.display,
+    subDisplay: matched.subDisplay || '',
+    speak: matched.speak || matched.display,
+    rhyme: matched.rhyme || '合体成功！快看准糊涂怪的木牌发射阳光豆！',
+    power: matched.power || 'two',
+    formula: [slotAVal, slotBVal, chosenC].filter(Boolean).join(' + ')
+  };
+}
+
+// 当植物子弹打在举牌糊涂怪身上但 key 不匹配时，给出精准启发提示
+function diagnoseMismatch(level, shotPlant, targetWave) {
+  if (level.engineType === 'pinyin') {
+    const s1 = stripTone(shotPlant.key);
+    const s2 = stripTone(targetWave.targetKey);
+    if (s1.base === s2.base && s1.tone !== s2.tone) {
+      return `叮！字母拼对啦，但「${targetWave.boardText}」不是第 ${s1.tone} 声，换个声调试试！`;
+    }
+    if (s1.base.replace('h', '') === s2.base.replace('h', '')) {
+      return `叮！注意区分平舌音和翘舌音哦，「${targetWave.boardText}」挡住了子弹！`;
+    }
+    if (s1.base.replace('g', '') === s2.base.replace('g', '')) {
+      return `叮！注意区分前鼻音(-n)和后鼻音(-ng)哦！`;
+    }
+    return `叮！${shotPlant.shortLabel} 打不动「${targetWave.boardText}」，要拼出它对应的读音才行！`;
+  }
+
+  if (targetWave.shieldHint) {
+    return `叮！${targetWave.shieldHint}`;
+  }
+  return `叮！「${shotPlant.shortLabel}」和木牌「${targetWave.boardText}」不匹配，看清题目再种一株吧！`;
+}
+
+window.rules = { applyTone, stripTone, checkMedialStep, checkFinalFusion, diagnoseMismatch };
+/**
+ * 学习档案、植物字词图鉴、AI宿敌错题本与今日家长战报存储
+ * 兼容微信小程序 wx.getStorageSync 与浏览器 localStorage
+ */
+
+const STORAGE_KEY = 'chinese_fusion_profile_v1';
+
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+}
+
+function defaultProfile() {
+  return {
+    selectedGrade: 1,
+    stars: {},       // { [levelId]: 1..3 }
+    handbook: {},    // { [key]: { key, display, subDisplay, grade, count } }
+    mistakes: {},    // { [targetKey]: { grade, levelId, targetKey, boardText, em, hint, count } }
+    today: {
+      date: todayStr(),
+      levelsCleared: 0,
+      wordsCollected: 0,
+      mistakesFixed: 0,
+      voiceReadCount: 0,
+      quizRightCount: 0
+    }
+  };
+}
+
+function readRaw() {
+  try {
+    if (typeof wx !== 'undefined' && wx.getStorageSync) {
+      const val = wx.getStorageSync(STORAGE_KEY);
+      return val ? (typeof val === 'string' ? JSON.parse(val) : val) : null;
+    }
+    if (typeof localStorage !== 'undefined') {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    }
+  } catch (e) {}
+  return null;
+}
+
+function writeRaw(data) {
+  try {
+    if (typeof wx !== 'undefined' && wx.setStorageSync) {
+      wx.setStorageSync(STORAGE_KEY, data);
+      return;
+    }
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+  } catch (e) {}
+}
+
+function loadProfile() {
+  const saved = readRaw();
+  const base = defaultProfile();
+  if (!saved) return base;
+  const merged = Object.assign(base, saved);
+  if (!merged.today || merged.today.date !== todayStr()) {
+    merged.today = base.today;
+  }
+  return merged;
+}
+
+function saveGrade(grade) {
+  const p = loadProfile();
+  p.selectedGrade = Number(grade) || 1;
+  writeRaw(p);
+  return p;
+}
+
+function recordCollect(grade, item) {
+  const p = loadProfile();
+  if (!item || !item.key) return p;
+  const prev = p.handbook[item.key];
+  p.handbook[item.key] = {
+    key: item.key,
+    display: item.display || item.key,
+    subDisplay: item.subDisplay || '',
+    grade: Number(grade) || 1,
+    count: (prev ? prev.count : 0) + 1
+  };
+  p.today.wordsCollected += 1;
+  writeRaw(p);
+  return p;
+}
+
+function recordMistake(grade, levelId, waveItem) {
+  const p = loadProfile();
+  if (!waveItem || !waveItem.targetKey) return p;
+  const k = waveItem.targetKey;
+  const prev = p.mistakes[k];
+  p.mistakes[k] = {
+    grade: Number(grade) || 1,
+    levelId,
+    targetKey: k,
+    boardText: waveItem.boardText || k,
+    em: waveItem.em || '📝',
+    hint: waveItem.hint || '',
+    shieldHint: waveItem.shieldHint || '',
+    count: Math.min(5, (prev ? prev.count : 0) + 1)
+  };
+  writeRaw(p);
+  return p;
+}
+
+function resolveMistake(targetKey) {
+  const p = loadProfile();
+  if (p.mistakes[targetKey]) {
+    p.mistakes[targetKey].count -= 1;
+    p.today.mistakesFixed += 1;
+    if (p.mistakes[targetKey].count <= 0) {
+      delete p.mistakes[targetKey];
+    }
+    writeRaw(p);
+  }
+  return p;
+}
+
+function recordLevelWin(levelId, stars) {
+  const p = loadProfile();
+  p.stars[levelId] = Math.max(p.stars[levelId] || 0, stars);
+  p.today.levelsCleared += 1;
+  writeRaw(p);
+  return p;
+}
+
+function recordQuizRight() {
+  const p = loadProfile();
+  p.today.quizRightCount += 1;
+  writeRaw(p);
+  return p;
+}
+
+function recordVoiceRead() {
+  const p = loadProfile();
+  p.today.voiceReadCount += 1;
+  writeRaw(p);
+  return p;
+}
+
+function getLevelMistakes(levelId) {
+  const p = loadProfile();
+  return Object.values(p.mistakes).filter((m) => m.levelId === levelId && m.count > 0);
+}
+
+window.storage = { loadProfile, saveGrade, recordCollect, recordMistake, resolveMistake, recordLevelWin, recordQuizRight, recordVoiceRead, getLevelMistakes };
+/**
+ * 跨端双模音频与普通话朗读引擎
+ * - 微信小程序端：使用 wx.createWebAudioContext 合成零体积音效；自动探测同声传译插件/InnerAudioContext 朗读
+ * - 浏览器预览端：使用 WebAudio API + speechSynthesis 标准中文朗读
+ */
+
+class SoundManager {
+  constructor() {
+    this.ctx = null;
+    this.sfxOn = true;
+    this.voiceOn = true;
+    this.onSpeakSubtitle = null; // 视觉伴读回调，确保静音环境也能看清读音
+    this.siPlugin = null;
+    this.innerAudio = null;
+
+    if (typeof wx !== 'undefined') {
+      try {
+        if (typeof requirePlugin === 'function') {
+          this.siPlugin = requirePlugin('WechatSI');
+        }
+      } catch (e) {
+        this.siPlugin = null;
+      }
+      try {
+        if (wx.createInnerAudioContext) {
+          this.innerAudio = wx.createInnerAudioContext();
+        }
+      } catch (e) {}
+    }
+  }
+
+  init() {
+    if (this.ctx) {
+      if (this.ctx.state === 'suspended' && this.ctx.resume) {
+        try { this.ctx.resume(); } catch (e) {}
+      }
+      return;
+    }
+    try {
+      if (typeof wx !== 'undefined' && wx.createWebAudioContext) {
+        this.ctx = wx.createWebAudioContext();
+      } else if (typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext)) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        this.ctx = new AC();
+      }
+    } catch (e) {
+      this.ctx = null;
+    }
+  }
+
+  tone(freq, freqEnd, dur = 0.16, vol = 0.18, type = 'triangle', delay = 0) {
+    if (!this.sfxOn || !this.ctx) return;
+    try {
+      const now = (this.ctx.currentTime || 0) + delay;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (freqEnd) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + dur);
+      }
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(vol, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.03);
+    } catch (e) {}
+  }
+
+  play(name, extra = {}) {
+    if (!this.sfxOn) return;
+    this.init();
+    const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
+    switch (name) {
+      case 'click':
+        this.tone(780, 1080, 0.07, 0.12, 'sine');
+        break;
+      case 'tonePick':
+        this.tone(540 + (extra.tone || 1) * 110, null, 0.12, 0.15, 'triangle');
+        break;
+      case 'plant':
+        this.tone(240, 110, 0.16, 0.22, 'sine');
+        this.tone(580, 860, 0.12, 0.14, 'triangle', 0.05);
+        break;
+      case 'mid':
+        this.tone(midi(67), null, 0.2, 0.15, 'sine', 0);
+        this.tone(midi(74), null, 0.28, 0.16, 'sine', 0.08);
+        break;
+      case 'fuse':
+        [60, 64, 67, 72].forEach((m, i) => {
+          this.tone(midi(m), null, 0.42, 0.16, 'triangle', i * 0.065);
+        });
+        break;
+      case 'fail':
+        this.tone(360, 190, 0.28, 0.18, 'sawtooth', 0);
+        this.tone(290, 150, 0.34, 0.15, 'sawtooth', 0.12);
+        break;
+      case 'shoot':
+        this.tone(720, 380, 0.09, 0.09, 'triangle');
+        break;
+      case 'cannon':
+        this.tone(220, 75, 0.24, 0.22, 'sine');
+        this.tone(820, 440, 0.12, 0.1, 'triangle');
+        break;
+      case 'ting':
+        this.tone(1650, 1580, 0.18, 0.12, 'sine');
+        break;
+      case 'sun':
+        this.tone(880, 1320, 0.18, 0.16, 'sine');
+        this.tone(1320, 1760, 0.22, 0.14, 'sine', 0.08);
+        break;
+      case 'purify':
+        [72, 76, 79, 84].forEach((m, i) => {
+          this.tone(midi(m), null, 0.36, 0.15, 'sine', i * 0.06);
+        });
+        break;
+      case 'roar':
+        [60, 67, 72, 76, 79].forEach((m, i) => {
+          this.tone(midi(m), midi(m + 5), 0.48, 0.18, 'triangle', i * 0.05);
+        });
+        break;
+      case 'win':
+        [60, 64, 67, 72, 76, 79, 84].forEach((m, i) => {
+          this.tone(midi(m), null, 0.45, 0.16, 'triangle', i * 0.09);
+        });
+        break;
+      case 'lose':
+        [67, 63, 60, 55].forEach((m, i) => {
+          this.tone(midi(m), null, 0.38, 0.16, 'triangle', i * 0.24);
+        });
+        break;
+      default:
+        break;
+    }
+  }
+
+  say(text) {
+    if (!text) return;
+    if (this.onSpeakSubtitle) {
+      this.onSpeakSubtitle(text);
+    }
+    if (!this.voiceOn) return;
+
+    // 1. 微信小程序同声传译插件优先
+    if (this.siPlugin && this.innerAudio) {
+      try {
+        this.siPlugin.textToSpeech({
+          lang: 'zh_CN',
+          tts: true,
+          content: text,
+          success: (res) => {
+            if (res && res.filename) {
+              this.innerAudio.src = res.filename;
+              this.innerAudio.play();
+            }
+          }
+        });
+        return;
+      } catch (e) {}
+    }
+
+    // 2. 浏览器/WebView 标准普通话语音合成
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'zh-CN';
+        utter.rate = 0.9;
+        utter.pitch = 1.1;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+  }
+}
+
+window.SoundManager = SoundManager;
+/**
+ * 《语文融合大作战》跨端共享 2.5D 顶级运营优化版游戏引擎
+ * 本次根治全部已证实 Bug 并落实降难提趣优化：
+ * 1. [根治Bug#1] pinyin 模式向 rules.checkFinalFusion 传入数字声调 1..4（彻底修复选2/3/4声变1声）
+ * 2. [根治Bug#2] checkMedialStep 补全第1参数 this.level（彻底修复三拼介母火炬花必失败）
+ * 3. [根治Bug#5] 首步聚光灯引导动态锁定第1只举牌僵尸的真实答案卡片与所在行，10秒必爽杀第1只怪
+ * 4. [根治Bug#6] 弹出四声调轮盘/快问快答时自动暂停战场，零焦虑
+ * 5. [运营优化] 同行满伤 + 跨行金色追踪弯道弹软兜底（拼对就不白费、种对行清怪更快）
+ * 6. [运营优化] 开局300阳光 + 击杀僵尸+35以战养战 + 阳光超时自动回收+20 + 僵尸步速更温和 + 血条/护盾反馈
+ */
+
+
+
+const VIRTUAL_W = 1600;
+const VIRTUAL_H = 900;
+
+const GRID = {
+  rows: 5,
+  cols: 8,
+  left: 332,
+  right: 1264,
+  top: 216,
+  bottom: 792
+};
+GRID.cellW = (GRID.right - GRID.left) / GRID.cols;
+GRID.cellH = (GRID.bottom - GRID.top) / GRID.rows;
+
+const ASSET_FILES = {
+  bgLawn: 'bg_battle_lawn.jpg',
+  pea: 'plant_pea.png',
+  torch: 'plant_torch.png',
+  sunflower: 'plant_sunflower.png',
+  twin: 'plant_twin.png',
+  cannon: 'plant_cannon.png',
+  zombieNormal: 'zombie_normal.png',
+  zombieCone: 'zombie_cone.png',
+  zombieMelon: 'zombie_melon.png'
+};
+
+class Engine25D {
+  constructor(sound, callbacks, assetBasePath) {
+    this.sound = sound;
+    this.cb = callbacks || {};
+    this.assetBasePath = assetBasePath || '/assets/pvz25d_lite/';
+    this.canvas = null;
+    this.ctx = null;
+    this.imgs = {};
+    this.assetsReady = false;
+
+    this.active = false;
+    this.paused = false;
+    this.modalPaused = false;
+    this.ended = false;
+    this.waitingIntro = false;
+    this.time = 0;
+    this.shake = 0;
+
+    this.gradeObj = null;
+    this.level = null;
+    this.sun = 300;
+    this.selectedCard = null;
+    this.shovelMode = false;
+    this.slowMode = false;
+
+    this.showAllHints = false;
+    this.hintLevel = 0;
+    this.hintCountUsed = 0;
+    this.highlightCardVals = [];
+    this.highlightLane = -1;
+    this.activeStepTab = 'slotA';
+    this.hoverCell = null;
+    this.activeStepTab = 'slotA'; // 多卡关自动跟随步骤切换：slotA -> slotB -> slotC -> slotA
+
+    // 动态首步聚光灯引导（对齐第 1 只举牌僵尸的真实答案！）
+    this.guideStep = 0; // 0:完成, 1:种slotA, 2:架slotB(三拼)或合体slotC, 3:三拼合体slotC
+    this.guideCell = { r: 2, c: 2 };
+    this.guidePlan = null; // { a, b, c, tone, targetText, row }
+    this.coachText = '';
+
+    this.combo = 0;
+    this.maxCombo = 0;
+    this.ultEnergy = 40;
+    this.ultFlash = 0;
+
+    this.targets = [];
+    this.plants = [];
+    this.zombies = [];
+    this.bullets = [];
+    this.suns = [];
+    this.particles = [];
+    this.mowers = [];
+    this.beams = [];
+    this.duds = [];
+    this.floatTexts = [];
+
+    this.waveQueue = [];
+    this.totalWaves = 0;
+    this.killedWaves = 0;
+    this.spawnTimer = 2.0;
+    this.skySunTimer = 5.5;
+    this.quizSunTimer = 14.0;
+    this.quizCursor = 0;
+    this.mowersUsed = 0;
+    this.lastMismatchTs = 0;
+  }
+
+  attachCanvas(canvas, ctx, dpr) {
+    this.canvas = canvas;
+    this.ctx = ctx;
+    this.dpr = dpr || 1;
+    this._loadAssets();
+  }
+
+  _loadAssets() {
+    if (this.assetsReady) return Promise.resolve();
+    const keys = Object.keys(ASSET_FILES);
+    let done = 0;
+    return new Promise((resolve) => {
+      keys.forEach((k) => {
+        const img = (this.canvas && typeof this.canvas.createImage === 'function')
+          ? this.canvas.createImage()
+          : (typeof Image !== 'undefined' ? new Image() : null);
+        if (!img) {
+          done++;
+          if (done === keys.length) { this.assetsReady = true; resolve(); }
+          return;
+        }
+        img.onload = img.onerror = () => {
+          done++;
+          if (done === keys.length) {
+            this.assetsReady = true;
+            resolve();
+          }
+        };
+        img.src = this.assetBasePath + ASSET_FILES[k];
+        this.imgs[k] = img;
+      });
+    });
+  }
+
+  cellCenter(r, c) {
+    return {
+      x: GRID.left + (c + 0.5) * GRID.cellW,
+      y: GRID.top + (r + 0.5) * GRID.cellH
+    };
+  }
+
+  pixelToCell(vx, vy) {
+    if (vx < GRID.left || vx > GRID.right || vy < GRID.top || vy > GRID.bottom) return null;
+    const c = Math.floor((vx - GRID.left) / GRID.cellW);
+    const r = Math.floor((vy - GRID.top) / GRID.cellH);
+    if (r < 0 || r >= GRID.rows || c < 0 || c >= GRID.cols) return null;
+    return { r, c };
+  }
+
+  setHover(vx, vy) { this.hoverCell = this.pixelToCell(vx, vy); }
+  clearHover() { this.hoverCell = null; }
+
+  _solveTargetPlan(level, targetKey) {
+    if (!level || !targetKey) return null;
+    if (level.engineType === 'recipe' && level.recipes) {
+      const r = level.recipes.find((x) => x.key === targetKey);
+      if (r) return { a: r.a, b: r.b || '', c: r.c, tone: 1 };
+    }
+    if (level.engineType === 'pinyin') {
+      const bs = [''].concat(level.cards.slotB || []);
+      for (const a of level.cards.slotA || []) {
+        for (const b of bs) {
+          if (b && !rules.checkMedialStep(level, a, b).ok) continue;
+          for (const c of level.cards.slotC || []) {
+            for (const t of [1, 2, 3, 4]) {
+              const res = rules.checkFinalFusion(level, a, b, c, t);
+              if (res.ok && res.key === targetKey) {
+                return { a, b, c, tone: t };
+              }
+            }
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  startLevel(gradeObj, levelObj, skipIntro) {
+    this.gradeObj = gradeObj;
+    this.level = levelObj;
+    this.active = true;
+    this.paused = false;
+    this.modalPaused = false;
+    this.ended = false;
+    this.waitingIntro = !skipIntro;
+    this.time = 0;
+    this.shake = 0;
+    this.sun = 300;
+    this.selectedCard = null;
+    this.shovelMode = false;
+
+    this.showAllHints = false;
+    this.hintLevel = 0;
+    this.hintCountUsed = 0;
+    this.highlightCardVals = [];
+    this.highlightLane = -1;
+    this.activeStepTab = 'slotA';
+
+    this.combo = 0;
+    this.maxCombo = 0;
+    this.ultEnergy = 40;
+    this.ultFlash = 0;
+
+    this.plants = [];
+    this.zombies = [];
+    this.bullets = [];
+    this.suns = [];
+    this.particles = [];
+    this.beams = [];
+    this.duds = [];
+    this.floatTexts = [];
+    this.mowersUsed = 0;
+    this.quizCursor = 0;
+
+    this.mowers = [0, 1, 2, 3, 4].map((r) => ({ r, x: 258, state: 'ready' }));
+
+    const mistakes = storage.getLevelMistakes ? storage.getLevelMistakes(levelObj.id) : [];
+    const nemesisWaves = mistakes.slice(0, 1).map((m) => ({
+      type: 'sign', targetKey: m.targetKey, boardText: m.boardText,
+      em: m.em, hint: m.hint, shieldHint: m.shieldHint, isNemesis: true
+    }));
+    const baseWaves = (levelObj.waves || []).map((w) => Object.assign({}, w));
+    this.waveQueue = nemesisWaves.concat(baseWaves);
+    this.totalWaves = this.waveQueue.length || 1;
+    this.killedWaves = 0;
+    this.spawnTimer = 7.5;
+    this.skySunTimer = 5.5;
+    this.quizSunTimer = 14.0;
+
+    const seen = new Set();
+    this.targets = [];
+    this.waveQueue.forEach((w) => {
+      if (w.type === 'sign' && w.targetKey && !seen.has(w.targetKey)) {
+        seen.add(w.targetKey);
+        this.targets.push({ key: w.targetKey, label: w.boardText || w.targetKey, done: false });
+      }
+    });
+
+    // 开局赠送 1 株产阳光的向日葵
+    const slotC0 = (levelObj.cards && levelObj.cards.slotC && levelObj.cards.slotC[0]) || 'a';
+    this.plants.push(
+      { r: 1, c: 0, kind: 'sunflower', label: slotC0, hp: 140, cd: 5.5, recoil: 0, phase: 0.4, fused: false }
+    );
+
+    // 针对第 1 只举牌僵尸动态生成精准首步引导，保证拼出来立刻打爆第 1 只怪！
+    const firstSign = this.waveQueue.find((w) => w.type === 'sign' && w.targetKey);
+    const plan = firstSign ? this._solveTargetPlan(levelObj, firstSign.targetKey) : null;
+    this.guideCell = { r: 2, c: 2 };
+    if (plan) {
+      this.guidePlan = Object.assign({}, plan, { targetText: firstSign.boardText || firstSign.targetKey, row: 2 });
+      this.guideStep = 1;
+      this.highlightCardVals = [plan.a];
+      this.coachText = `① 先把亮金边的蓝卡【${plan.a}】点/拖到第3行发光格，准备打倒「${this.guidePlan.targetText}」！`;
+    } else {
+      this.guidePlan = null;
+      this.guideStep = 0;
+      this.coachText = levelObj.coachTip || '选蓝色卡种下，再选金色卡合体进化！';
+    }
+
+    if (skipIntro) this._spawnNextZombie(2);
+    this._syncHUD();
+  }
+
+  confirmIntro() {
+    if (!this.waitingIntro) return;
+    this.waitingIntro = false;
+    this._spawnNextZombie(2);
+    if (this.sound) this.sound.play('plant');
+    this._syncHUD();
+  }
+
+  stop() { this.active = false; }
+
+  setPaused(p) {
+    this.paused = !!p;
+    this._syncHUD();
+  }
+
+  setModalPaused(p) {
+    this.modalPaused = !!p;
+  }
+
+  toggleSlow() {
+    this.slowMode = !this.slowMode;
+    if (this.cb.onToast) {
+      this.cb.onToast(this.slowMode ? '🐢 已开启慢速模式，慢慢思考不着急！' : '🐇 已恢复正常速度', 1800);
+    }
+    this._syncHUD();
+  }
+
+  toggleShovel() {
+    this.shovelMode = !this.shovelMode;
+    if (this.shovelMode) {
+      this.selectedCard = null;
+      this.coachText = '🪓 铲子已拿起！点击草坪上想换掉的植物即可铲除（再点铲子取消）';
+    } else {
+      this.coachText = this.level ? (this.level.coachTip || '选卡片种植物并合体！') : '';
+    }
+    this._syncHUD();
+  }
+
+  selectCard(card) {
+    this.shovelMode = false;
+    this.selectedCard = card;
+    if (card) {
+      if (card.role === 'slotA') {
+        this.coachText = `🌱 已选【${card.val}】，点（或拖到）草坪空格种下！`;
+      } else if (card.role === 'slotB') {
+        this.coachText = `🔥 已选介母【${card.val}】，点草坪上发金光的豌豆架起三拼小桥！`;
+      } else {
+        this.coachText = `✨ 已选合体卡【${card.val}】，点草坪上发金光的植物完成合体进化！`;
+      }
+    }
+    this._syncHUD();
+  }
+
+  triggerHint() {
+    if (!this.active || this.waitingIntro || this.ended) return;
+    const signZ = this.zombies.filter((z) => z.isSign).sort((a, b) => a.x - b.x)[0];
+    if (!signZ) {
+      if (this.cb.onToast) this.cb.onToast('场上暂时没有举牌小僵尸哦，先种一株基础植物备战吧！', 2200);
+      return;
+    }
+
+    if (this.hintLevel === 0) {
+      this.hintLevel = 1;
+      this.showAllHints = true;
+      const hintTxt = signZ.waveItem.hint || signZ.targetKey;
+      this.coachText = `💡 线索提示：第 ${signZ.r + 1} 行的「${signZ.boardText}」线索是【${hintTxt}】，再点一次提示帮你点亮卡片！`;
+      if (this.cb.onToast) this.cb.onToast('💡 木牌线索已显示！再点一次「提示」点亮具体卡片', 2400);
+    } else {
+      this.hintLevel = 2;
+      this.hintCountUsed++;
+      this.showAllHints = true;
+      this.highlightLane = signZ.r;
+      const plan = this._solveTargetPlan(this.level, signZ.targetKey);
+      const needed = plan ? [plan.a, plan.b, plan.c].filter(Boolean) : [];
+      this.highlightCardVals = needed;
+      const toneNote = (this.level.hasToneWheel && plan) ? `（选第 ${plan.tone} 声）` : '';
+      const cardStr = needed.length ? needed.join(' + ') + toneNote : (signZ.waveItem.hint || signZ.targetKey);
+      this.coachText = `🔦 答案指引：用发亮卡片【${cardStr}】合体，种在第 ${signZ.r + 1} 行打倒「${signZ.boardText}」！`;
+      if (this.cb.onToast) this.cb.onToast(`🔦 已点亮所需卡片${toneNote}，请种在第 ${signZ.r + 1} 行！`, 2800);
+    }
+    this._syncHUD();
+  }
+
+  triggerUltimate() {
+    if (!this.active || this.paused || this.modalPaused || this.ended || this.ultEnergy < 100) return;
+    this.ultEnergy = 0;
+    this.ultFlash = 1.0;
+    this.shake = 0.55;
+    if (this.sound) this.sound.play('roar');
+
+    this.plants.forEach((p) => {
+      const pt = this.cellCenter(p.r, p.c);
+      p.recoil = 1.2;
+      this._burst(pt.x, pt.y, '#ffd43b', 18);
+      if (p.kind !== 'sunflower') {
+        this.bullets.push({
+          r: p.r, x: pt.x + 44, y: pt.y - 18, vx: 460, vy: 0,
+          style: 'sun', plantRef: p, dmg: 95, isUlt: true, homingTarget: null
+        });
+      }
+    });
+
+    for (let i = this.zombies.length - 1; i >= 0; i--) {
+      const z = this.zombies[i];
+      z.x = Math.min(1480, z.x + 175);
+      z.hitFlash = 0.35;
+      z.hp -= 45;
+      this._burst(z.x, this.cellCenter(z.r, 0).y, '#ffe066', 16);
+      if (z.hp <= 0) this._killZombie(z, true);
+    }
+
+    if (this.cb.onBanner) {
+      this.cb.onBanner({
+        formula: '⚡ 黄金能量豆 · 学霸全屏大招！',
+        rhyme: '全员强化齐射，震退所有糊涂怪！'
+      });
+    }
+    this._syncHUD();
+  }
+
+  resolveQuizSun(isRight) {
+    this.modalPaused = false;
+    if (isRight) {
+      this.sun += 80;
+      this.ultEnergy = Math.min(100, this.ultEnergy + 20);
+      if (storage.recordQuizRight) storage.recordQuizRight();
+      if (this.sound) this.sound.play('sun');
+      if (this.cb.onToast) this.cb.onToast('🌟 答对暴击！+80 阳光 & 大招充能 +20%！', 2800);
+    } else {
+      this.sun += 25;
+      if (this.cb.onToast) this.cb.onToast('👍 记住解析下次一定对！鼓励奖 +25 阳光', 2400);
+    }
+    this._syncHUD();
+  }
+
+  setActiveStepTab(role) {
+    this.activeStepTab = role || 'slotA';
+    this._syncHUD();
+  }
+
+  _syncHUD() {
+    if (!this.cb.onSyncUI) return;
+    const pct = this.totalWaves > 0 ? Math.min(100, Math.round((this.killedWaves / this.totalWaves) * 100)) : 0;
+    this.cb.onSyncUI({
+      sun: this.sun,
+      progressPct: Math.max(6, pct),
+      progressText: `${this.killedWaves}/${this.totalWaves}`,
+      paused: this.paused,
+      waitingIntro: this.waitingIntro,
+      slowMode: this.slowMode,
+      shovelMode: this.shovelMode,
+      combo: this.combo,
+      ultEnergy: Math.round(this.ultEnergy),
+      selectedCard: this.selectedCard,
+      highlightCardVals: this.highlightCardVals,
+      activeStepTab: this.activeStepTab,
+      coachText: this.coachText,
+      targets: this.targets.map((t) => Object.assign({}, t))
+    });
+  }
+
+  _spawnNextZombie(forcedRow) {
+    if (!this.waveQueue.length) return;
+    const item = this.waveQueue.shift();
+    const r = typeof forcedRow === 'number' ? forcedRow : Math.floor(Math.random() * GRID.rows);
+    let variant = 'zombieNormal';
+    let maxHp = 78;
+    let speed = 17;
+    if (item.type === 'helmet') {
+      variant = 'zombieMelon';
+      maxHp = 105;
+      speed = 15;
+    } else if (item.isNemesis || item.type === 'sign') {
+      variant = Math.random() < 0.42 ? 'zombieCone' : (Math.random() < 0.35 ? 'zombieMelon' : 'zombieNormal');
+      maxHp = item.isNemesis ? 105 : 80;
+      speed = 16;
+    }
+
+    const displayBoard = item.boardText || (item.type === 'helmet' ? '护盾' : '小怪');
+    this.zombies.push({
+      r, x: 1475, variant, waveItem: item, boardText: displayBoard,
+      targetKey: item.targetKey || null,
+      isSign: item.type === 'sign' && !!item.targetKey,
+      isNemesis: !!item.isNemesis,
+      hp: maxHp, maxHp, speed,
+      phase: Math.random() * 6, hitFlash: 0, shieldFlash: 0
+    });
+  }
+
+  handleTap(vx, vy) {
+    if (!this.active || this.paused || this.modalPaused || this.ended || this.waitingIntro) return;
+
+    // 1. 优先收集阳光球 & 智慧大太阳
+    for (let i = this.suns.length - 1; i >= 0; i--) {
+      const s = this.suns[i];
+      if (Math.hypot(vx - s.x, vy - s.y) < 62) {
+        this.suns.splice(i, 1);
+        this._burst(s.x, s.y, '#ffe066', 18);
+        if (s.isQuiz && this.level.quizzes && this.level.quizzes.length && this.cb.onQuiz) {
+          const q = this.level.quizzes[this.quizCursor % this.level.quizzes.length];
+          this.quizCursor++;
+          this.modalPaused = true;
+          this._syncHUD();
+          this.cb.onQuiz(q);
+          return;
+        }
+        this.sun += s.amount;
+        this._addFloatText(s.x, s.y - 10, `+${s.amount}☀️`, '#ffe066');
+        if (this.sound) this.sound.play('sun');
+        this._syncHUD();
+        return;
+      }
+    }
+
+    const cell = this.pixelToCell(vx, vy);
+    if (!cell) return;
+    const { r, c } = cell;
+    const existing = this.plants.find((p) => p.r === r && p.c === c);
+
+    // 2. 铲子模式
+    if (this.shovelMode) {
+      if (existing) {
+        this.plants.splice(this.plants.indexOf(existing), 1);
+        const pt = this.cellCenter(r, c);
+        this._burst(pt.x, pt.y, '#8d5524', 18);
+        if (this.sound) this.sound.play('plant');
+        if (this.cb.onToast) this.cb.onToast(`🪓 已铲除【${existing.label}】，空出格子可以重种啦！`, 2000);
+        this.shovelMode = false;
+        this.coachText = this.level.coachTip || '选卡片种植物并合体！';
+        this._syncHUD();
+      } else if (this.cb.onToast) {
+        this.cb.onToast('这里本来就是空地哦，点一株想换掉的植物吧', 1600);
+      }
+      return;
+    }
+
+    // 3. 未选卡时点击合体植物朗读字音
+    if (!this.selectedCard) {
+      if (existing && existing.speak && this.sound) {
+        this.sound.say(existing.speak);
+        existing.recoil = 0.7;
+        if (this.cb.onToast) this.cb.onToast(`🔊 ${existing.speak}`, 1800);
+      }
+      return;
+    }
+
+    const card = this.selectedCard;
+    const cost = card.cost || 25;
+
+    if (!existing) {
+      if (this.sun < cost) {
+        if (this.cb.onToast) this.cb.onToast('阳光不够啦！点草地上的金色小太阳收集阳光吧 ☀️', 2200);
+        return;
+      }
+      if (card.role === 'slotB') {
+        if (this.cb.onToast) this.cb.onToast('介母火炬花要拖/点到【①先种的豌豆】身上架桥哦！', 2600);
+        return;
+      }
+      this.sun -= cost;
+      const pt = this.cellCenter(r, c);
+      if (card.role === 'slotA') {
+        this.plants.push({
+          r, c, kind: 'pea', label: card.val, slotA: card.val, slotB: '',
+          hp: 140, cd: 1.4, recoil: 0.6, phase: Math.random() * 6, fused: false, shotCount: 0
+        });
+        this._burst(pt.x, pt.y, '#8ce99a', 16);
+        if (this.sound) this.sound.play('plant');
+
+        // 种下声母/基础卡后，自动把卡槽切到下一步（有介母且引导需要则切 slotB，否则切 slotC），让孩子一眼看到全部韵母/合体卡！
+        const hasB = this.level.cards && this.level.cards.slotB && this.level.cards.slotB.length > 0;
+        this.activeStepTab = (hasB && this.guidePlan && this.guidePlan.b) ? 'slotB' : 'slotC';
+
+        // 推进动态首步引导
+        if (this.guideStep === 1 && this.guidePlan) {
+          this.guideCell = { r, c };
+          if (this.guidePlan.b) {
+            this.guideStep = 2;
+            this.highlightCardVals = [this.guidePlan.b];
+            this.coachText = `② 太棒了！这是三拼关：先选橙色介母卡【${this.guidePlan.b}】点到【${card.val}】身上架小桥！`;
+          } else {
+            this.guideStep = 3;
+            this.highlightCardVals = [this.guidePlan.c];
+            const toneHint = this.level.hasToneWheel ? `（再选第 ${this.guidePlan.tone} 声）` : '';
+            this.coachText = `② 太棒了！现在选金色合体卡【${this.guidePlan.c}】点/拖到【${card.val}】身上${toneHint}，一炮打倒「${this.guidePlan.targetText}」！`;
+          }
+        } else {
+          this.coachText = `🌱 种下【${card.val}】！再选合体卡点它就能进化成强力射手`;
+        }
+      } else {
+        this.plants.push({
+          r, c, kind: 'sunflower', label: card.val,
+          hp: 140, cd: 6.0, recoil: 0.4, phase: Math.random() * 6, fused: false
+        });
+        this._burst(pt.x, pt.y, '#ffd43b', 14);
+        if (this.sound) this.sound.play('plant');
+        if (this.cb.onToast) this.cb.onToast(`🌻 种下向日葵【${card.val}】，它会定期产阳光！`, 2200);
+      }
+      this.selectedCard = null;
+      this._syncHUD();
+      return;
+    }
+
+    // 已有基础豌豆：介母架桥或韵母/下阕合体
+    if (existing.kind === 'pea' && !existing.fused) {
+      if (card.role === 'slotB') {
+        if (this.sun < cost) {
+          if (this.cb.onToast) this.cb.onToast('阳光不够啦，先点小太阳收集阳光吧！', 2000);
+          return;
+        }
+        // [修复Bug#2] 传入完整的 (this.level, existing.slotA, card.val)
+        const chk = rules.checkMedialStep(this.level, existing.slotA, card.val);
+        if (!chk.ok) {
+          this._spawnDud(existing, card.val, chk.msg);
+          return;
+        }
+        this.sun -= cost;
+        existing.slotB = card.val;
+        existing.kind = 'torch';
+        existing.label = `${existing.slotA}+${chk.shownMed || card.val}`;
+        const pt = this.cellCenter(r, c);
+        this._burst(pt.x, pt.y, '#ff922b', 22);
+        if (this.sound) this.sound.play('mid');
+        this.activeStepTab = 'slotC';
+        if (this.guideStep === 2 && this.guidePlan) {
+          this.guideStep = 3;
+          this.guideCell = { r, c };
+          this.highlightCardVals = [this.guidePlan.c];
+          this.coachText = `③ 小桥架好啦！最后选金色韵母卡【${this.guidePlan.c}】点到它身上（选第 ${this.guidePlan.tone} 声）进化成太阳大炮！`;
+        } else {
+          this.coachText = chk.msg || `🔥 介母架桥成功！再点金色韵母卡合体成太阳大炮！`;
+        }
+        this.selectedCard = null;
+        this._syncHUD();
+        return;
+      }
+
+      if (card.role === 'slotC') {
+        if (this.sun < cost) {
+          if (this.cb.onToast) this.cb.onToast('阳光不够啦，先收集阳光吧！', 2000);
+          return;
+        }
+        if (this.level.hasToneWheel && this.cb.onRequestTone) {
+          // [修复Bug#6] 弹出声调轮盘时自动暂停战场，零焦虑
+          this.modalPaused = true;
+          this.cb.onRequestTone({
+            plant: existing,
+            slotCVal: card.val,
+            cost,
+            suggestedTone: (this.guideStep > 0 && this.guidePlan && this.guidePlan.c === card.val) ? this.guidePlan.tone : 0
+          });
+        } else {
+          this.applyFusion(existing, card.val, 1, cost);
+        }
+        return;
+      }
+    }
+
+    // 已架好介母桥的火炬花，接韵母卡完成三拼合体
+    if (existing.kind === 'torch' && existing.slotA && existing.slotB && card.role === 'slotC') {
+      if (this.sun < cost) {
+        if (this.cb.onToast) this.cb.onToast('阳光不够啦，先收集阳光吧！', 2000);
+        return;
+      }
+      if (this.level.hasToneWheel && this.cb.onRequestTone) {
+        this.modalPaused = true;
+        this.cb.onRequestTone({
+          plant: existing,
+          slotCVal: card.val,
+          cost,
+          suggestedTone: (this.guideStep > 0 && this.guidePlan && this.guidePlan.c === card.val) ? this.guidePlan.tone : 0
+        });
+      } else {
+        this.applyFusion(existing, card.val, 1, cost);
+      }
+    } else if (existing.fused && this.cb.onToast) {
+      this.cb.onToast(`它已经合体成【${existing.label}】啦！想换位置请先用右上角「🪓铲子」铲掉`, 2400);
+    }
+  }
+
+  _spawnDud(plant, badVal, msg) {
+    this.combo = 0;
+    plant.recoil = 1.1;
+    const pt = this.cellCenter(plant.r, plant.c);
+    this._burst(pt.x, pt.y - 10, '#495057', 16);
+    this.duds.push({
+      x: pt.x, y: pt.y - 24,
+      vx: (Math.random() < 0.5 ? -1 : 1) * 140, vy: -240,
+      rot: 0, label: `💥${badVal}?`, life: 1.0, maxLife: 1.0
+    });
+    if (this.sound) this.sound.play('fail');
+    this.coachText = `💨 哎呀放了个哑炮！${msg}`;
+    if (this.cb.onToast) this.cb.onToast(`💨 ${msg}`, 3400);
+    this.selectedCard = null;
+    this._syncHUD();
+  }
+
+  applyFusion(plant, slotCVal, tone, cost) {
+    this.modalPaused = false;
+    // [根治Bug#1] rules.checkFinalFusion 在 pinyin 模式要求第 5 个参数是数字 1..4，而不是字符串 'à'！
+    const variantVal = this.level.engineType === 'pinyin'
+      ? (Number(tone) || 1)
+      : null;
+    const res = rules.checkFinalFusion(this.level, plant.slotA, plant.slotB || '', slotCVal, variantVal);
+    if (!res.ok) {
+      this._spawnDud(plant, slotCVal, res.msg || '这两个暂时拼不成哦，换一张卡试试！');
+      return false;
+    }
+
+    this.sun = Math.max(0, this.sun - (cost || 25));
+    plant.kind = res.power === 'three' ? 'cannon' : 'twin';
+    plant.label = res.display || res.shortLabel || res.key;
+    plant.shortLabel = res.shortLabel || res.key;
+    plant.key = res.key;
+    plant.targetKey = res.key;
+    plant.speak = res.speak || res.display;
+    plant.fused = true;
+    plant.glow = 1;
+    plant.cd = 0.25;
+    plant.recoil = 1;
+    plant.shotCount = 0;
+
+    this.combo += 1;
+    this.maxCombo = Math.max(this.maxCombo, this.combo);
+    this.ultEnergy = Math.min(100, this.ultEnergy + 22);
+
+    if (this.guideStep > 0) {
+      this.guideStep = 0;
+      this.highlightCardVals = [];
+      this.highlightLane = -1;
+      this.coachText = `🎉 太棒了！已合体【${res.display}】开火！继续拼出新字牌并攒满「⚡大招」吧！`;
+    } else {
+      this.highlightCardVals = [];
+      this.highlightLane = -1;
+      this.hintLevel = 0;
+      this.coachText = this.combo >= 2
+        ? `🔥 ${this.combo} 连击！合体【${res.display}】，大招充能 ${Math.round(this.ultEnergy)}%！`
+        : `✨ 合体成功【${res.display}】！点植物可随时再听一遍朗读`;
+    }
+
+    const pt = this.cellCenter(plant.r, plant.c);
+    this.beams.push({ x: pt.x, y: pt.y + 38, life: 0.9, maxLife: 0.9 });
+    this._burst(pt.x, pt.y, '#ffd43b', 38);
+
+    if (storage.recordCollect) storage.recordCollect(this.gradeObj.grade, res);
+    if (this.sound) {
+      this.sound.play('fuse');
+      if (plant.speak) this.sound.say(plant.speak);
+    }
+    if (this.cb.onBanner) {
+      this.cb.onBanner({
+        formula: `${res.formula} → ${res.display}${this.combo >= 2 ? `  (${this.combo}连击!)` : ''}`,
+        rhyme: res.rhyme || '合体进化成功！'
+      });
+    }
+    this.selectedCard = null;
+    this.activeStepTab = 'slotA';
+    this._syncHUD();
+    return true;
+  }
+
+  _addFloatText(x, y, text, color) {
+    this.floatTexts.push({ x, y, text, color: color || '#fff9db', life: 1.0, maxLife: 1.0 });
+  }
+
+  _burst(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 45 + Math.random() * 155;
+      this.particles.push({
+        x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 45,
+        r: 4 + Math.random() * 6, color, life: 0.65 + Math.random() * 0.45, maxLife: 1.1
+      });
+    }
+  }
+
+  update(dt) {
+    if (!this.active || this.paused || this.modalPaused || this.ended || this.waitingIntro) return;
+    this.time += dt;
+    this.shake = Math.max(0, this.shake - dt * 1.6);
+    this.ultFlash = Math.max(0, this.ultFlash - dt * 2.2);
+    const spdScale = this.slowMode ? 0.55 : 1.0;
+
+    // 1. 普通阳光 & 智慧大太阳（严格落在草坪中下安全腹地，绝不被顶部HUD或提示条遮挡）
+    this.skySunTimer -= dt;
+    if (this.skySunTimer <= 0) {
+      this.skySunTimer = 7.5;
+      this.suns.push({
+        x: GRID.left + 90 + Math.random() * (GRID.right - GRID.left - 180),
+        y: GRID.top + 40,
+        targetY: GRID.top + 130 + Math.random() * (GRID.bottom - GRID.top - 220),
+        amount: 35, isQuiz: false, life: 14
+      });
+    }
+    if (this.level && this.level.quizzes && this.level.quizzes.length) {
+      this.quizSunTimer -= dt;
+      if (this.quizSunTimer <= 0) {
+        this.quizSunTimer = 24.0;
+        this.suns.push({
+          x: GRID.left + 140 + Math.random() * (GRID.right - GRID.left - 280),
+          y: GRID.top + 40,
+          targetY: GRID.top + 160 + Math.random() * 240,
+          amount: 80, isQuiz: true, life: 15
+        });
+        if (this.cb.onToast) this.cb.onToast('👑 天空飘下「智慧大太阳」！点击答题暴击 +80 阳光！', 3000);
+      }
+    }
+
+    // 2. 波次刷怪（更温和的间隔，留足拼读时间）
+    if (this.waveQueue.length > 0) {
+      this.spawnTimer -= dt * spdScale;
+      if (this.spawnTimer <= 0 && this.zombies.length < 4) {
+        this._spawnNextZombie();
+        this.spawnTimer = 7.6;
+      }
+    }
+
+    // 3. 植物攻击（同行满伤 + 跨行追踪软兜底，拼对就不白费！）
+    this.plants.forEach((p) => {
+      p.recoil = Math.max(0, p.recoil - dt * 4.5);
+      const pt = this.cellCenter(p.r, p.c);
+      if (p.kind === 'sunflower') {
+        p.cd -= dt;
+        if (p.cd <= 0) {
+          p.cd = 9.5;
+          this.suns.push({
+            x: pt.x + (Math.random() - 0.5) * 40,
+            y: pt.y - 24, targetY: pt.y + 18,
+            amount: 35, isQuiz: false, life: 14
+          });
+        }
+        return;
+      }
+      if (p.kind === 'pea' || p.kind === 'twin' || p.kind === 'cannon') {
+        const sameLaneTarget = this.zombies.find((z) => z.r === p.r && z.x > pt.x - 10);
+        // 跨行匹配目标：只要拼对了对应字牌，哪怕种在不同行也能发射金色追踪支援弹！
+        const crossMatch = (!sameLaneTarget && p.fused && p.targetKey)
+          ? this.zombies.find((z) => z.isSign && z.targetKey === p.targetKey && z.x > pt.x - 120)
+          : null;
+        if (!sameLaneTarget && !crossMatch) return;
+
+        p.cd -= dt;
+        if (p.cd <= 0) {
+          p.cd = p.kind === 'cannon' ? 1.55 : (p.kind === 'twin' ? 1.75 : 2.3);
+          p.recoil = 1;
+          p.shotCount = (p.shotCount || 0) + 1;
+          const isHoming = !!crossMatch;
+          this.bullets.push({
+            r: p.r,
+            x: pt.x + 44,
+            y: pt.y - 18,
+            vx: p.kind === 'cannon' ? 390 : 320,
+            vy: 0,
+            style: (p.kind === 'cannon' || isHoming) ? 'sun' : 'pea',
+            plantRef: p,
+            dmg: isHoming
+              ? (p.kind === 'cannon' ? 38 : 28)
+              : (p.kind === 'cannon' ? 55 : (p.kind === 'twin' ? 42 : 20)),
+            isUlt: false,
+            homingTarget: crossMatch || null
+          });
+        }
+      }
+    });
+
+    // 4. 子弹移动与碰撞
+    for (let i = this.bullets.length - 1; i >= 0; i--) {
+      const b = this.bullets[i];
+      if (b.homingTarget && this.zombies.includes(b.homingTarget)) {
+        const ty = this.cellCenter(b.homingTarget.r, 0).y - 12;
+        const dx = b.homingTarget.x - b.x;
+        const dy = ty - b.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const spd = 380;
+        b.x += (dx / dist) * spd * dt;
+        b.y += (dy / dist) * spd * dt;
+      } else {
+        b.x += b.vx * dt;
+      }
+
+      const hit = b.homingTarget && this.zombies.includes(b.homingTarget)
+        ? (Math.hypot(b.homingTarget.x - b.x, (this.cellCenter(b.homingTarget.r, 0).y - 12) - b.y) < 42 ? b.homingTarget : null)
+        : this.zombies.find((z) => z.r === b.r && Math.abs(z.x - b.x) < 44);
+
+      if (hit) {
+        if (hit.isSign && !b.isUlt) {
+          const matched = b.plantRef && b.plantRef.fused && b.plantRef.targetKey === hit.targetKey;
+          if (matched) {
+            hit.hitFlash = 0.2;
+            hit.hp -= b.dmg;
+            this._burst(b.x, b.y, '#ffd43b', 10);
+          } else {
+            hit.shieldFlash = 0.45;
+            this._burst(b.x, b.y, '#ced4da', 5);
+            if (this.time - this.lastMismatchTs > 3.5 && b.plantRef && b.plantRef.fused) {
+              this.lastMismatchTs = this.time;
+              const hint = rules.diagnoseMismatch(this.level, b.plantRef, hit.waveItem);
+              if (this.cb.onToast) this.cb.onToast(hint, 3200);
+            }
+          }
+        } else {
+          hit.hitFlash = 0.16;
+          hit.hp -= b.dmg;
+          this._burst(b.x, b.y, b.isUlt ? '#ffd43b' : '#8ce99a', 8);
+        }
+        this.bullets.splice(i, 1);
+        if (hit.hp <= 0) this._killZombie(hit, true);
+        continue;
+      }
+      if (b.x > VIRTUAL_W + 40 || b.x < -40 || b.y < -40 || b.y > VIRTUAL_H + 40) {
+        this.bullets.splice(i, 1);
+      }
+    }
+
+    // 5. 僵尸推进 & 除草机
+    for (let i = this.zombies.length - 1; i >= 0; i--) {
+      const z = this.zombies[i];
+      z.hitFlash = Math.max(0, z.hitFlash - dt);
+      z.shieldFlash = Math.max(0, z.shieldFlash - dt);
+      const blocker = this.plants.find((p) => p.r === z.r && Math.abs(this.cellCenter(p.r, p.c).x - z.x) < 48);
+      if (blocker) {
+        blocker.hp -= 14 * dt * spdScale;
+        if (blocker.hp <= 0) {
+          const idx = this.plants.indexOf(blocker);
+          if (idx >= 0) this.plants.splice(idx, 1);
+        }
+      } else {
+        z.x -= z.speed * dt * spdScale;
+      }
+
+      if (z.x <= GRID.left - 8) {
+        const mower = this.mowers[z.r];
+        if (mower && mower.state === 'ready') {
+          mower.state = 'go';
+          this.mowersUsed++;
+          this.combo = 0;
+          if (z.isSign && storage.recordMistake) {
+            storage.recordMistake(this.gradeObj.grade, this.level.id, z.waveItem);
+          }
+          if (this.cb.onToast) this.cb.onToast(`🚜 第 ${z.r + 1} 行除草机出动保底！「${z.boardText}」已记入错题本`, 3000);
+        } else if (z.x < 190) {
+          if (z.isSign && storage.recordMistake) {
+            storage.recordMistake(this.gradeObj.grade, this.level.id, z.waveItem);
+          }
+          this._finishLevel(false);
+          return;
+        }
+      }
+    }
+
+    this.mowers.forEach((m) => {
+      if (m.state !== 'go') return;
+      m.x += 540 * dt;
+      for (let i = this.zombies.length - 1; i >= 0; i--) {
+        if (this.zombies[i].r === m.r && Math.abs(this.zombies[i].x - m.x) < 60) {
+          this._killZombie(this.zombies[i], false);
+        }
+      }
+      if (m.x > VIRTUAL_W + 80) m.state = 'gone';
+    });
+
+    // 6. 阳光球下落与超时自动回收一半（不让低年级孩子白白丢光阳光）
+    for (let i = this.suns.length - 1; i >= 0; i--) {
+      const s = this.suns[i];
+      if (s.y < s.targetY) s.y += 88 * dt;
+      s.life -= dt;
+      if (s.life <= 0) {
+        if (!s.isQuiz) {
+          this.sun += 20;
+          this._addFloatText(s.x, s.y, '+20☀️', '#ffe066');
+          this._syncHUD();
+        }
+        this.suns.splice(i, 1);
+      }
+    }
+
+    for (let i = this.beams.length - 1; i >= 0; i--) {
+      this.beams[i].life -= dt;
+      if (this.beams[i].life <= 0) this.beams.splice(i, 1);
+    }
+    for (let i = this.duds.length - 1; i >= 0; i--) {
+      const d = this.duds[i];
+      d.x += d.vx * dt; d.y += d.vy * dt; d.vy += 680 * dt; d.rot += 8 * dt; d.life -= dt;
+      if (d.life <= 0) this.duds.splice(i, 1);
+    }
+    for (let i = this.floatTexts.length - 1; i >= 0; i--) {
+      const ft = this.floatTexts[i];
+      ft.y -= 42 * dt; ft.life -= dt;
+      if (ft.life <= 0) this.floatTexts.splice(i, 1);
+    }
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const pt = this.particles[i];
+      pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 240 * dt; pt.life -= dt;
+      if (pt.life <= 0) this.particles.splice(i, 1);
+    }
+
+    if (this.waveQueue.length === 0 && this.zombies.length === 0 && !this.ended) {
+      this._finishLevel(true);
+    }
+  }
+
+  _killZombie(z, byPlayer) {
+    const idx = this.zombies.indexOf(z);
+    if (idx < 0) return;
+    this.zombies.splice(idx, 1);
+    this.killedWaves++;
+    const cy = this.cellCenter(z.r, 0).y;
+    this._burst(z.x, cy, '#ffe066', 24);
+
+    if (byPlayer) {
+      // 以战养战：每净化一只僵尸奖励 +35 阳光！
+      this.sun += 35;
+      this._addFloatText(z.x, cy - 40, '+35☀️ 净化成功!', '#ffe066');
+      if (z.targetKey) {
+        const t = this.targets.find((x) => x.key === z.targetKey);
+        if (t) t.done = true;
+        this.ultEnergy = Math.min(100, this.ultEnergy + 18);
+        if (z.isNemesis && storage.resolveMistake) storage.resolveMistake(z.targetKey);
+      }
+    }
+    if (this.sound) this.sound.play('purify');
+    this._syncHUD();
+  }
+
+  _finishLevel(win) {
+    this.ended = true;
+    let stars = 0;
+    if (win) {
+      stars = 1;
+      if (this.mowersUsed === 0) stars++;
+      if (this.hintCountUsed === 0 && this.maxCombo >= 2) stars++;
+      stars = Math.min(3, stars);
+      if (storage.recordLevelWin) storage.recordLevelWin(this.level.id, stars);
+    }
+    if (this.sound) this.sound.play(win ? 'win' : 'lose');
+    if (this.cb.onResult) {
+      const reason = win
+        ? `最高连击 ${this.maxCombo} 次 · 触发除草机 ${this.mowersUsed} 次 · 二级提示 ${this.hintCountUsed} 次`
+        : '漏掉的题目已自动收进错题本，再来一次一定能守住！';
+      this.cb.onResult({
+        win, stars,
+        title: win ? (stars === 3 ? '🏆 三星学霸大捷！' : '🎉 关卡保卫成功！') : '💪 差一点就守住啦',
+        desc: reason
+      });
+    }
+  }
+
+  render() {
+    const ctx = this.ctx;
+    if (!ctx || !this.assetsReady) return;
+
+    ctx.save();
+    if (this.shake > 0) {
+      ctx.translate((Math.random() - 0.5) * 16 * this.shake, (Math.random() - 0.5) * 16 * this.shake);
+    }
+
+    if (this.imgs.bgLawn) ctx.drawImage(this.imgs.bgLawn, 0, 0, VIRTUAL_W, VIRTUAL_H);
+
+    if (this.highlightLane >= 0) {
+      const y0 = GRID.top + this.highlightLane * GRID.cellH;
+      const a = 0.22 + Math.sin(this.time * 6) * 0.12;
+      ctx.fillStyle = `rgba(255, 232, 100, ${a})`;
+      ctx.fillRect(GRID.left, y0, GRID.right - GRID.left, GRID.cellH);
+    }
+
+    if (this.selectedCard || this.shovelMode) {
+      for (let r = 0; r < GRID.rows; r++) {
+        for (let c = 0; c < GRID.cols; c++) {
+          const x = GRID.left + c * GRID.cellW;
+          const y = GRID.top + r * GRID.cellH;
+          const ex = this.plants.find((p) => p.r === r && p.c === c);
+          const isHover = this.hoverCell && this.hoverCell.r === r && this.hoverCell.c === c;
+
+          if (this.shovelMode && ex) {
+            ctx.fillStyle = isHover ? 'rgba(255, 70, 70, 0.45)' : 'rgba(255, 100, 100, 0.2)';
+            ctx.fillRect(x + 4, y + 4, GRID.cellW - 8, GRID.cellH - 8);
+          } else if (this.selectedCard) {
+            const role = this.selectedCard.role;
+            const canMerge = ex && ((ex.kind === 'pea' && !ex.fused && (role === 'slotB' || role === 'slotC')) ||
+                                    (ex.kind === 'torch' && ex.slotA && ex.slotB && role === 'slotC'));
+            const canPlant = !ex && (role === 'slotA' || role === 'slotC');
+            if (canMerge) {
+              const pulse = 0.4 + Math.sin(this.time * 7) * 0.25;
+              ctx.fillStyle = isHover ? 'rgba(255, 224, 60, 0.55)' : `rgba(255, 215, 50, ${pulse * 0.5})`;
+              ctx.fillRect(x + 4, y + 4, GRID.cellW - 8, GRID.cellH - 8);
+              ctx.strokeStyle = '#fff3bf'; ctx.lineWidth = 4;
+              ctx.strokeRect(x + 4, y + 4, GRID.cellW - 8, GRID.cellH - 8);
+            } else if (canPlant && isHover) {
+              ctx.fillStyle = 'rgba(180, 255, 140, 0.35)';
+              ctx.fillRect(x + 4, y + 4, GRID.cellW - 8, GRID.cellH - 8);
+              ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+              ctx.strokeRect(x + 4, y + 4, GRID.cellW - 8, GRID.cellH - 8);
+            }
+          }
+        }
+      }
+    }
+
+    if (this.guideStep > 0 && !this.waitingIntro) {
+      const gx = GRID.left + this.guideCell.c * GRID.cellW;
+      const gy = GRID.top + this.guideCell.r * GRID.cellH;
+      const pulse = 0.5 + Math.sin(this.time * 7) * 0.35;
+      ctx.save();
+      ctx.fillStyle = `rgba(255, 236, 90, ${pulse * 0.45})`;
+      ctx.fillRect(gx + 3, gy + 3, GRID.cellW - 6, GRID.cellH - 6);
+      ctx.strokeStyle = '#fff9db'; ctx.lineWidth = 5;
+      ctx.strokeRect(gx + 3, gy + 3, GRID.cellW - 6, GRID.cellH - 6);
+      const bob = Math.sin(this.time * 6) * 10;
+      ctx.font = '900 42px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('👆', gx + GRID.cellW / 2, gy + GRID.cellH * 0.72 + bob);
+      ctx.restore();
+    }
+
+    this.mowers.forEach((m) => {
+      if (m.state !== 'go') return;
+      const cy = this.cellCenter(m.r, 0).y;
+      ctx.save();
+      ctx.fillStyle = '#e03131'; ctx.strokeStyle = '#5c1414'; ctx.lineWidth = 4;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(m.x - 36, cy - 12, 72, 42, 12);
+      else ctx.rect(m.x - 36, cy - 12, 72, 42);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff5f5'; ctx.font = '900 22px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('🚜', m.x, cy + 16);
+      ctx.restore();
+    });
+
+    const sortedPlants = [...this.plants].sort((a, b) => a.r - b.r);
+    sortedPlants.forEach((p) => {
+      const c = this.cellCenter(p.r, p.c);
+      ctx.save();
+      ctx.fillStyle = 'rgba(20, 55, 10, 0.28)';
+      ctx.beginPath(); ctx.ellipse(c.x, c.y + 38, 40, 13, 0, 0, Math.PI * 2); ctx.fill();
+
+      if (p.kind === 'cannon' || p.glow) {
+        const pulse = 1 + Math.sin(this.time * 4.5 + p.phase) * 0.08;
+        const g = ctx.createRadialGradient(c.x, c.y - 6, 8, c.x, c.y - 6, 76 * pulse);
+        g.addColorStop(0, 'rgba(255, 234, 115, 0.85)');
+        g.addColorStop(0.55, 'rgba(255, 196, 40, 0.35)');
+        g.addColorStop(1, 'rgba(255, 196, 40, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(c.x, c.y - 6, 76 * pulse, 0, Math.PI * 2); ctx.fill();
+      }
+
+      const img = this.imgs[p.kind] || this.imgs.pea;
+      if (img) {
+        const breath = 1 + Math.sin(this.time * 3.6 + p.phase) * 0.032;
+        const sx = (1 + p.recoil * 0.1) / breath;
+        const sy = breath * (1 - p.recoil * 0.06);
+        const drawH = p.kind === 'twin' ? 92 : (p.kind === 'cannon' ? 114 : 106);
+        const w0 = img.naturalWidth || img.width || 256;
+        const h0 = img.naturalHeight || img.height || 256;
+        const drawW = drawH * (w0 / h0);
+        ctx.translate(c.x - p.recoil * 8, c.y + 38);
+        ctx.scale(sx, sy);
+        ctx.drawImage(img, -drawW / 2, -drawH, drawW, drawH);
+      }
+      ctx.restore();
+      this._drawPillLabel(ctx, p.label, c.x, c.y + 44, p.fused);
+    });
+
+    this.beams.forEach((bm) => {
+      const a = Math.max(0, bm.life / bm.maxLife);
+      ctx.save();
+      const grad = ctx.createLinearGradient(bm.x, bm.y - 420, bm.x, bm.y);
+      grad.addColorStop(0, 'rgba(255, 240, 150, 0)');
+      grad.addColorStop(0.5, `rgba(255, 224, 90, ${0.55 * a})`);
+      grad.addColorStop(1, `rgba(255, 250, 200, ${0.85 * a})`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(bm.x - 48 * a, bm.y - 420, 96 * a, 420);
+      ctx.restore();
+    });
+
+    this.bullets.forEach((b) => {
+      ctx.save();
+      if (b.style === 'sun') {
+        const orb = ctx.createRadialGradient(b.x - 4, b.y - 4, 2, b.x, b.y, 17);
+        orb.addColorStop(0, '#fffef0'); orb.addColorStop(0.55, '#ffd43b'); orb.addColorStop(1, '#f08c00');
+        ctx.fillStyle = orb; ctx.beginPath(); ctx.arc(b.x, b.y, 15, 0, Math.PI * 2); ctx.fill();
+      } else {
+        const orb = ctx.createRadialGradient(b.x - 3, b.y - 3, 2, b.x, b.y, 12);
+        orb.addColorStop(0, '#ecffb8'); orb.addColorStop(0.55, '#82e62e'); orb.addColorStop(1, '#2f9e18');
+        ctx.fillStyle = orb; ctx.beginPath(); ctx.arc(b.x, b.y, 11, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    });
+
+    const sortedZombies = [...this.zombies].sort((a, b) => a.r - b.r);
+    sortedZombies.forEach((z) => {
+      const cy = this.cellCenter(z.r, 0).y;
+      const img = this.imgs[z.variant] || this.imgs.zombieNormal;
+      const wobble = Math.sin(this.time * 4.5 + z.phase) * 0.045;
+      const bob = Math.abs(Math.sin(this.time * 4.5 + z.phase)) * 5;
+      const drawH = z.variant === 'zombieNormal' ? 142 : 156;
+      const w0 = (img && (img.naturalWidth || img.width)) || 256;
+      const h0 = (img && (img.naturalHeight || img.height)) || 350;
+      const drawW = drawH * (w0 / h0);
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(20, 40, 12, 0.3)';
+      ctx.beginPath(); ctx.ellipse(z.x, cy + 44, 38, 13, 0, 0, Math.PI * 2); ctx.fill();
+
+      ctx.translate(z.x, cy + 44 - bob);
+      ctx.rotate(wobble);
+      if (img) ctx.drawImage(img, -drawW / 2, -drawH, drawW, drawH);
+
+      if (z.isNemesis) {
+        ctx.font = '900 28px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('👑', 0, -drawH - 6);
+      }
+      if (z.shieldFlash > 0) {
+        ctx.font = '900 30px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('🛡️', -34, -drawH * 0.55);
+      }
+
+      // 僵尸血条（受伤后清晰可见）
+      if (z.hp < z.maxHp) {
+        const bw = 64, bh = 8;
+        ctx.fillStyle = 'rgba(0,0,0,0.55)';
+        ctx.fillRect(-bw / 2, -drawH - 12, bw, bh);
+        ctx.fillStyle = '#51cf66';
+        ctx.fillRect(-bw / 2 + 1, -drawH - 11, Math.max(0, (bw - 2) * (z.hp / z.maxHp)), bh - 2);
+      }
+
+      if (z.boardText) {
+        const boardYRatio = z.variant === 'zombieNormal' ? 0.56 : 0.59;
+        const boardY = -drawH + drawH * boardYRatio;
+        const txt = String(z.boardText);
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.strokeStyle = 'rgba(72, 34, 8, 0.9)'; ctx.fillStyle = '#fff9e6';
+        if (txt.length <= 4) {
+          const fSize = txt.length <= 1 ? 34 : (txt.length <= 2 ? 24 : 17);
+          ctx.font = `900 ${fSize}px "PingFang SC", "Microsoft YaHei", sans-serif`;
+          ctx.lineWidth = 4;
+          ctx.strokeText(txt, 0, boardY); ctx.fillText(txt, 0, boardY);
+        } else {
+          const mid = Math.ceil(txt.length / 2);
+          const line1 = txt.slice(0, mid);
+          const line2 = txt.slice(mid);
+          const fSize = Math.max(12, Math.min(16, Math.floor(76 / mid)));
+          ctx.font = `900 ${fSize}px "PingFang SC", "Microsoft YaHei", sans-serif`;
+          ctx.lineWidth = 3.5;
+          ctx.strokeText(line1, 0, boardY - fSize * 0.62); ctx.fillText(line1, 0, boardY - fSize * 0.62);
+          ctx.strokeText(line2, 0, boardY + fSize * 0.62); ctx.fillText(line2, 0, boardY + fSize * 0.62);
+        }
+      }
+      ctx.restore();
+
+      if (this.showAllHints && z.isSign && z.waveItem && z.waveItem.hint) {
+        this._drawPillLabel(ctx, `💡${z.waveItem.hint}`, z.x, cy - drawH + 34, true);
+      }
+    });
+
+    this.suns.forEach((s) => {
+      const pulse = 1 + Math.sin(this.time * 6) * 0.09;
+      ctx.save();
+      const rad = (s.isQuiz ? 54 : 44) * pulse;
+      const glow = ctx.createRadialGradient(s.x, s.y, 6, s.x, s.y, rad);
+      glow.addColorStop(0, 'rgba(255, 250, 190, 0.98)');
+      glow.addColorStop(0.55, s.isQuiz ? 'rgba(255, 169, 20, 0.92)' : 'rgba(255, 212, 59, 0.88)');
+      glow.addColorStop(1, 'rgba(255, 169, 20, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(s.x, s.y, rad, 0, Math.PI * 2); ctx.fill();
+      ctx.font = s.isQuiz ? '900 36px sans-serif' : '900 32px sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(s.isQuiz ? '🌟' : '☀️', s.x, s.y);
+      if (s.isQuiz) this._drawPillLabel(ctx, '答题+80', s.x, s.y + 40, true);
+      ctx.restore();
+    });
+
+    this.duds.forEach((d) => {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, d.life / d.maxLife);
+      ctx.translate(d.x, d.y); ctx.rotate(d.rot);
+      this._drawPillLabel(ctx, d.label, 0, 0, false);
+      ctx.restore();
+    });
+
+    this.floatTexts.forEach((ft) => {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+      ctx.font = '900 24px "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(60,25,5,0.85)';
+      ctx.strokeText(ft.text, ft.x, ft.y);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.restore();
+    });
+
+    this.particles.forEach((pt) => {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    });
+
+    if (this.ultFlash > 0) {
+      ctx.fillStyle = `rgba(255, 232, 110, ${this.ultFlash * 0.42})`;
+      ctx.fillRect(0, 0, VIRTUAL_W, VIRTUAL_H);
+    }
+
+    ctx.restore();
+  }
+
+  _drawPillLabel(ctx, text, cx, cy, highlight) {
+    if (!text) return;
+    ctx.save();
+    ctx.font = '900 20px "PingFang SC", "Microsoft YaHei", sans-serif';
+    const tw = ctx.measureText(text).width;
+    const pw = Math.max(46, tw + 22);
+    const ph = 29;
+    ctx.fillStyle = highlight ? '#fff8d6' : '#fffdf2';
+    ctx.strokeStyle = highlight ? '#b8620a' : '#5e3411';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(cx - pw / 2, cy - ph / 2, pw, ph, 14);
+    else ctx.rect(cx - pw / 2, cy - ph / 2, pw, ph);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#3b1e08';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(text, cx, cy + 1);
+    ctx.restore();
+  }
+}
+
+window.Engine25D = Engine25D;
+
+const ALL_GRADES = [{"grade":1,"name":"一年级","subtitle":"拼音启蒙与基础识字","themeColor":"#2b83e6","badge":"拼音杂交工坊","levels":[{"id":"g1_1","no":1,"title":"声韵两拼保卫战","unit":"一上·拼音第一课","tag":"两拼 + 四声调","goal":"掌握「声母豌豆 + 带调韵母向日葵」两拼规则与四声调切换","coachTip":"先在草坪种下蓝色的【声母豌豆】，再点红色的【韵母向日葵】选好第几声，拖到豌豆身上合体！","engineType":"pinyin","slotALabel":"声母豌豆","slotBLabel":"","slotCLabel":"韵母向日葵(点选声调)","hasToneWheel":true,"dict":{"bā":{"ch":"八","w":"八个","em":"8️⃣"},"bǎ":{"ch":"靶","w":"打靶","em":"🎯"},"bà":{"ch":"爸","w":"爸爸","em":"👨"},"mā":{"ch":"妈","w":"妈妈","em":"👩"},"mǎ":{"ch":"马","w":"小马","em":"🐴"},"mǐ":{"ch":"米","w":"大米","em":"🍚"},"tù":{"ch":"兔","w":"白兔","em":"🐰"},"māo":{"ch":"猫","w":"小猫","em":"🐱"},"niú":{"ch":"牛","w":"水牛","em":"🐮"},"lóng":{"ch":"龙","w":"巨龙","em":"🐉"},"guā":{"ch":"瓜","w":"西瓜","em":"🍉"},"huā":{"ch":"花","w":"红花","em":"🌸"},"huǒ":{"ch":"火","w":"大火","em":"🔥"},"guāng":{"ch":"光","w":"阳光","em":"☀️"},"jiā":{"ch":"家","w":"小家","em":"🏠"},"xiā":{"ch":"虾","w":"小虾","em":"🦐"},"qiáo":{"ch":"桥","w":"石桥","em":"🌉"},"zhú":{"ch":"竹","w":"竹子","em":"🎋"},"chē":{"ch":"车","w":"汽车","em":"🚗"},"shū":{"ch":"书","w":"看书","em":"📖"},"zì":{"ch":"字","w":"写字","em":"✍️"},"cǎo":{"ch":"草","w":"小草","em":"🌿"},"sǎn":{"ch":"伞","w":"雨伞","em":"☂️"},"jú":{"ch":"橘","w":"橘子","em":"🍊"},"xuě":{"ch":"雪","w":"雪花","em":"❄️"},"lǜ":{"ch":"绿","w":"绿色","em":"🍀"}},"cards":{"slotA":["b","m","t","n","l"],"slotB":[],"slotC":["a","i","u","ao","iu","ong"]},"quizzes":[{"q":"「小马 🐴」的「马」是第几声？","opts":["第三声 mǎ","第二声 má"],"ans":0,"explain":"三声拐弯 mǎ，小马跑得快！"},{"q":"标调歌：有 a 找 a，i u 并列标在哪？","opts":["标在后面那个上","标在前面那个上"],"ans":0,"explain":"口诀：i u 并列标在后（如 niú 牛）！"},{"q":"「爸爸 👨」的第一个「爸」读第几声？","opts":["第四声 bà","第一声 bā"],"ans":0,"explain":"四声往下降 bà！"}],"waves":[{"type":"sign","targetKey":"mā","boardText":"妈","em":"👩","hint":"m + ā（第一声）"},{"type":"sign","targetKey":"bā","boardText":"八","em":"8️⃣","hint":"b + ā（第一声）"},{"type":"plain"},{"type":"sign","targetKey":"mǎ","boardText":"马","em":"🐴","hint":"m + ǎ（第三声）"},{"type":"sign","targetKey":"tù","boardText":"兔","em":"🐰","hint":"t + ù（第四声）"},{"type":"sign","targetKey":"māo","boardText":"猫","em":"🐱","hint":"m + āo（第一声）"},{"type":"helmet"},{"type":"sign","targetKey":"niú","boardText":"牛","em":"🐮","hint":"n + iú（第二声标在u上）"},{"type":"sign","targetKey":"lóng","boardText":"龙","em":"🐉","hint":"l + óng（第二声）"}]},{"id":"g1_2","no":2,"title":"平翘舌与小ü秘密","unit":"一上·拼音进阶课","tag":"平翘舌 + ü去点","goal":"分清平舌音 z c s 与翘舌音 zh ch sh，牢记 j q x 遇 ü 去两点","coachTip":"小口诀：竹子汽车书（zh ch sh 要翘舌），写字小草伞（z c s 舌尖平）；小 ü 见了 j q x，擦掉眼泪还读 ü！","engineType":"pinyin","slotALabel":"声母豌豆","slotBLabel":"","slotCLabel":"韵母向日葵(点选声调)","hasToneWheel":true,"dict":{"bā":{"ch":"八","w":"八个","em":"8️⃣"},"bǎ":{"ch":"靶","w":"打靶","em":"🎯"},"bà":{"ch":"爸","w":"爸爸","em":"👨"},"mā":{"ch":"妈","w":"妈妈","em":"👩"},"mǎ":{"ch":"马","w":"小马","em":"🐴"},"mǐ":{"ch":"米","w":"大米","em":"🍚"},"tù":{"ch":"兔","w":"白兔","em":"🐰"},"māo":{"ch":"猫","w":"小猫","em":"🐱"},"niú":{"ch":"牛","w":"水牛","em":"🐮"},"lóng":{"ch":"龙","w":"巨龙","em":"🐉"},"guā":{"ch":"瓜","w":"西瓜","em":"🍉"},"huā":{"ch":"花","w":"红花","em":"🌸"},"huǒ":{"ch":"火","w":"大火","em":"🔥"},"guāng":{"ch":"光","w":"阳光","em":"☀️"},"jiā":{"ch":"家","w":"小家","em":"🏠"},"xiā":{"ch":"虾","w":"小虾","em":"🦐"},"qiáo":{"ch":"桥","w":"石桥","em":"🌉"},"zhú":{"ch":"竹","w":"竹子","em":"🎋"},"chē":{"ch":"车","w":"汽车","em":"🚗"},"shū":{"ch":"书","w":"看书","em":"📖"},"zì":{"ch":"字","w":"写字","em":"✍️"},"cǎo":{"ch":"草","w":"小草","em":"🌿"},"sǎn":{"ch":"伞","w":"雨伞","em":"☂️"},"jú":{"ch":"橘","w":"橘子","em":"🍊"},"xuě":{"ch":"雪","w":"雪花","em":"❄️"},"lǜ":{"ch":"绿","w":"绿色","em":"🍀"}},"cards":{"slotA":["zh","ch","sh","z","c","s","j","x","l"],"slotB":[],"slotC":["u","e","i","ao","an","ü","üe"]},"quizzes":[{"q":"「看书 📖」的「书」是翘舌音还是平舌音？","opts":["翘舌音 shū","平舌音 sū"],"ans":0,"explain":"读书 shū 要把舌尖翘起来哦！"},{"q":"小 ü 遇到声母 j、q、x 时会发生什么？","opts":["去掉两点还读 ü","两点保留不变"],"ans":0,"explain":"j + ǘ 写成 jú（橘子），但见了 l、n 不能去点（lǜ 绿）！"},{"q":"「雨伞 ☂️」的「伞」怎么拼？","opts":["平舌前鼻音 sǎn","翘舌音 shǎn"],"ans":0,"explain":"雨伞是平舌音 sǎn！"}],"waves":[{"type":"sign","targetKey":"zhú","boardText":"竹","em":"🎋","hint":"翘舌音 zh + ú"},{"type":"sign","targetKey":"cǎo","boardText":"草","em":"🌿","hint":"平舌音 c + ǎo"},{"type":"plain"},{"type":"sign","targetKey":"chē","boardText":"车","em":"🚗","hint":"翘舌音 ch + ē"},{"type":"sign","targetKey":"sǎn","boardText":"伞","em":"☂️","hint":"平舌音 s + ǎn"},{"type":"sign","targetKey":"jú","boardText":"橘","em":"🍊","hint":"j + ǘ（自动去两点变 jú）"},{"type":"helmet"},{"type":"sign","targetKey":"lǜ","boardText":"绿","em":"🍀","hint":"l + ǜ（见 l 保留两点）"},{"type":"sign","targetKey":"xuě","boardText":"雪","em":"❄️","hint":"x + ǚe（去两点变 xuě）"}]},{"id":"g1_3","no":3,"title":"三拼阳光大炮营","unit":"一上·三拼音节总攻","tag":"声母+介母+韵母","goal":"掌握「声轻介快韵母响」三拼合体，合成高威力阳光巨炮","coachTip":"三拼音节要三株植物合体：①种【声母豌豆】→ ②拖【介母火炬花 i/u】架小桥 → ③拖【韵母向日葵】变身阳光大炮！","engineType":"pinyin","slotALabel":"声母豌豆","slotBLabel":"介母火炬花","slotCLabel":"韵母向日葵(点选声调)","hasToneWheel":true,"dict":{"bā":{"ch":"八","w":"八个","em":"8️⃣"},"bǎ":{"ch":"靶","w":"打靶","em":"🎯"},"bà":{"ch":"爸","w":"爸爸","em":"👨"},"mā":{"ch":"妈","w":"妈妈","em":"👩"},"mǎ":{"ch":"马","w":"小马","em":"🐴"},"mǐ":{"ch":"米","w":"大米","em":"🍚"},"tù":{"ch":"兔","w":"白兔","em":"🐰"},"māo":{"ch":"猫","w":"小猫","em":"🐱"},"niú":{"ch":"牛","w":"水牛","em":"🐮"},"lóng":{"ch":"龙","w":"巨龙","em":"🐉"},"guā":{"ch":"瓜","w":"西瓜","em":"🍉"},"huā":{"ch":"花","w":"红花","em":"🌸"},"huǒ":{"ch":"火","w":"大火","em":"🔥"},"guāng":{"ch":"光","w":"阳光","em":"☀️"},"jiā":{"ch":"家","w":"小家","em":"🏠"},"xiā":{"ch":"虾","w":"小虾","em":"🦐"},"qiáo":{"ch":"桥","w":"石桥","em":"🌉"},"zhú":{"ch":"竹","w":"竹子","em":"🎋"},"chē":{"ch":"车","w":"汽车","em":"🚗"},"shū":{"ch":"书","w":"看书","em":"📖"},"zì":{"ch":"字","w":"写字","em":"✍️"},"cǎo":{"ch":"草","w":"小草","em":"🌿"},"sǎn":{"ch":"伞","w":"雨伞","em":"☂️"},"jú":{"ch":"橘","w":"橘子","em":"🍊"},"xuě":{"ch":"雪","w":"雪花","em":"❄️"},"lǜ":{"ch":"绿","w":"绿色","em":"🍀"}},"cards":{"slotA":["g","h","j","q","x"],"slotB":["i","u"],"slotC":["a","o","ao","ang"]},"quizzes":[{"q":"「西瓜 🍉」的「瓜 guā」中间的介母是谁？","opts":["介母 u","介母 i"],"ans":0,"explain":"g - u - ā → guā，u 是中间的小桥！"},{"q":"声母 g、k、h 能不能和介母 i 架桥？","opts":["不能，只接介母 u","可以接介母 i"],"ans":0,"explain":"g k h 只和介母 u 拼三拼音节（如 guā、huā、kuā）！"}],"waves":[{"type":"sign","targetKey":"guā","boardText":"瓜","em":"🍉","hint":"g + u + ā"},{"type":"sign","targetKey":"huā","boardText":"花","em":"🌸","hint":"h + u + ā"},{"type":"plain"},{"type":"sign","targetKey":"jiā","boardText":"家","em":"🏠","hint":"j + i + ā"},{"type":"sign","targetKey":"huǒ","boardText":"火","em":"🔥","hint":"h + u + ǒ"},{"type":"helmet"},{"type":"sign","targetKey":"xiā","boardText":"虾","em":"🦐","hint":"x + i + ā"},{"type":"sign","targetKey":"qiáo","boardText":"桥","em":"🌉","hint":"q + i + áo"},{"type":"sign","targetKey":"guāng","boardText":"光","em":"☀️","hint":"g + u + āng"}]}]},{"grade":2,"name":"二年级","subtitle":"偏旁造字与形近字","themeColor":"#19a354","badge":"偏旁造字工坊","levels":[{"id":"g2_1","no":1,"title":"青蛙家族换偏旁","unit":"一下/二上·识字《小青蛙》","tag":"青字族形近字","goal":"用「偏旁豌豆 + 青向日葵」区分清、晴、睛、情、请","coachTip":"口诀记心间：有水方说【清】，有日天气【晴】，有目是大【睛】，有心好心【情】，有言去邀【请】！","engineType":"recipe","slotALabel":"偏旁豌豆","slotBLabel":"","slotCLabel":"字根向日葵","hasToneWheel":false,"cards":{"slotA":["氵","日","目","忄","讠"],"slotB":[],"slotC":["青"]},"recipes":[{"a":"氵","c":"青","key":"清","display":"清","subDisplay":"清水","speak":"清，清水的清，三点水和水有关","rhyme":"三点水 + 青 = 清（河水清清）"},{"a":"日","c":"青","key":"晴","display":"晴","subDisplay":"晴天","speak":"晴，晴天的晴，日字旁和太阳有关","rhyme":"日字旁 + 青 = 晴（雨过天晴出太阳）"},{"a":"目","c":"青","key":"睛","display":"睛","subDisplay":"眼睛","speak":"睛，眼睛的睛，目字旁代表眼睛","rhyme":"目字旁 + 青 = 睛（保护大眼睛）"},{"a":"忄","c":"青","key":"情","display":"情","subDisplay":"心情","speak":"情，心情的情，竖心旁和心理感情有关","rhyme":"竖心旁 + 青 = 情（好心情）"},{"a":"讠","c":"青","key":"请","display":"请","subDisplay":"请坐","speak":"请，请坐的请，言字旁和礼貌说话有关","rhyme":"言字旁 + 青 = 请（说话要用礼貌语）"}],"quizzes":[{"q":"「天（ ？）朗朗出太阳」，括号里选哪个字？","opts":["日字旁的「晴」","目字旁的「睛」"],"ans":0,"explain":"太阳出来是晴天，所以用日字旁「晴」！"},{"q":"「目不转（ ？）」看东西用什么？","opts":["目字旁的「睛」","三点水的「清」"],"ans":0,"explain":"目就代表眼睛，目不转睛用「睛」！"}],"waves":[{"type":"sign","targetKey":"清","boardText":"(?)水","em":"💧","hint":"水有关：氵 + 青","shieldHint":"「(?)水」和水有关，要用三点水的「清」哦！"},{"type":"sign","targetKey":"晴","boardText":"(?)天","em":"☀️","hint":"太阳有关：日 + 青","shieldHint":"「(?)天」出太阳，要用日字旁的「晴」哦！"},{"type":"plain"},{"type":"sign","targetKey":"睛","boardText":"眼(?)","em":"👀","hint":"眼睛有关：目 + 青","shieldHint":"「眼(?)」看东西，要用目字旁的「睛」哦！"},{"type":"sign","targetKey":"情","boardText":"心(?)","em":"❤️","hint":"心里感受：忄 + 青","shieldHint":"「心(?)」和心理有关，要用竖心旁的「情」哦！"},{"type":"helmet"},{"type":"sign","targetKey":"请","boardText":"(?)问","em":"🗣️","hint":"礼貌说话：讠 + 青","shieldHint":"开口「(?)问」要说话，用言字旁的「请」哦！"},{"type":"sign","targetKey":"清","boardText":"(?)泉","em":"🏞️","hint":"泉水清澈：氵 + 青","shieldHint":"泉水要用三点水的「清」！"}]},{"id":"g2_2","no":2,"title":"包字家族大变身","unit":"二上·形声字归类识字","tag":"包字族辨析","goal":"分清抱、跑、泡、饱、炮五个形声字的偏旁含义","coachTip":"有手轻轻【抱】，有足快快【跑】，有水吹气【泡】，有食肚子【饱】，有火放鞭【炮】！","engineType":"recipe","slotALabel":"偏旁豌豆","slotBLabel":"","slotCLabel":"字根向日葵","hasToneWheel":false,"cards":{"slotA":["扌","⻊","氵","饣","火"],"slotB":[],"slotC":["包"]},"recipes":[{"a":"扌","c":"包","key":"抱","display":"抱","subDisplay":"拥抱","speak":"抱，拥抱的抱，提手旁用手抱","rhyme":"提手旁 + 包 = 抱（张开双手拥抱）"},{"a":"⻊","c":"包","key":"跑","display":"跑","subDisplay":"奔跑","speak":"跑，奔跑的跑，足字旁用脚跑","rhyme":"足字旁 + 包 = 跑（迈开双脚快快跑）"},{"a":"氵","c":"包","key":"泡","display":"泡","subDisplay":"水泡","speak":"泡，水泡的泡，三点水冒水泡","rhyme":"三点水 + 包 = 泡（小鱼吐水泡）"},{"a":"饣","c":"包","key":"饱","display":"饱","subDisplay":"吃饱","speak":"饱，吃饱的饱，食字旁和食物有关","rhyme":"食字旁 + 包 = 饱（吃饭吃得饱）"},{"a":"火","c":"包","key":"炮","display":"炮","subDisplay":"鞭炮","speak":"炮，火炮的炮，火字旁点火放炮","rhyme":"火字旁 + 包 = 炮（火光一闪响鞭炮）","power":"three"}],"quizzes":[{"q":"「吃得肚皮圆滚滚」应该用哪个字？","opts":["食字旁的「饱」","提手旁的「抱」"],"ans":0,"explain":"吃饭和食物有关，用食字旁「饣」！"},{"q":"运动会上「赛（ ？）」要用身体哪个部位？","opts":["用脚：足字旁「跑」","用水：三点水「泡」"],"ans":0,"explain":"赛跑要用脚，所以是足字旁「跑」！"}],"waves":[{"type":"sign","targetKey":"抱","boardText":"拥(?)","em":"🤗","hint":"用手：扌 + 包","shieldHint":"「拥(?)」要用双手，派提手旁的「抱」射手！"},{"type":"sign","targetKey":"饱","boardText":"吃(?)","em":"🍱","hint":"食物：饣 + 包","shieldHint":"「吃(?)」和食物有关，派食字旁的「饱」射手！"},{"type":"plain"},{"type":"sign","targetKey":"跑","boardText":"奔(?)","em":"🏃","hint":"用脚：⻊ + 包","shieldHint":"「奔(?)」要用脚，派足字旁的「跑」射手！"},{"type":"sign","targetKey":"泡","boardText":"气(?)","em":"🫧","hint":"有水：氵 + 包","shieldHint":"水里冒「气(?)」，派三点水的「泡」射手！"},{"type":"helmet"},{"type":"sign","targetKey":"炮","boardText":"鞭(?)","em":"🧨","hint":"点火：火 + 包","shieldHint":"放「鞭(?)」需要火，派火字旁的「炮」！"}]},{"id":"g2_3","no":3,"title":"草木手火造字营","unit":"二下·偏旁综合大战","tag":"多字根交叉配对","goal":"在多个偏旁和多个字根之间准确配出课本常用合体字","coachTip":"不是随便两个部件都能拼成字哦！看清木牌上的词语，选对偏旁和字根合体！","engineType":"recipe","slotALabel":"偏旁豌豆","slotBLabel":"","slotCLabel":"字根向日葵","hasToneWheel":false,"cards":{"slotA":["艹","木","扌","氵"],"slotB":[],"slotC":["苗","乔","巴","羊"]},"recipes":[{"a":"艹","c":"苗","key":"苗_草","display":"苗","subDisplay":"禾苗","speak":"苗，禾苗的苗","rhyme":"草字头下田里长：禾苗青青！"},{"a":"扌","c":"苗","key":"描","display":"描","subDisplay":"描红","speak":"描，描红的描，用手拿笔描字","rhyme":"提手旁 + 苗 = 描（握笔描红写好字）"},{"a":"木","c":"乔","key":"桥","display":"桥","subDisplay":"木桥","speak":"桥，小桥流水的桥，木字旁古代用木头造桥","rhyme":"木字旁 + 乔 = 桥（古时候用树木搭桥）"},{"a":"木","c":"巴","key":"杷","display":"杷","subDisplay":"枇杷","speak":"杷，枇杷果的杷，木字旁果树","rhyme":"木字旁 + 巴 = 杷（金黄枇杷树上挂）"},{"a":"扌","c":"巴","key":"把","display":"把","subDisplay":"车把","speak":"把，扶住车把的把，提手旁用手握","rhyme":"提手旁 + 巴 = 把（双手握紧方向把）"},{"a":"氵","c":"羊","key":"洋","display":"洋","subDisplay":"海洋","speak":"洋，海洋的洋，三点水广阔海洋","rhyme":"三点水 + 羊 = 洋（蔚蓝大海洋）","power":"three"},{"a":"艹","c":"巴","key":"芭","display":"芭","subDisplay":"芭蕉","speak":"芭，芭蕉叶的芭，草字头植物","rhyme":"草字头 + 巴 = 芭（绿油油的芭蕉扇）"}],"quizzes":[{"q":"草字头「艹」的字大多和什么有关？","opts":["花草植物","金属铁器"],"ans":0,"explain":"草字头代表花草植物，比如花、草、芭蕉！"},{"q":"「海（ ？）」一望无际全是水，选哪个字？","opts":["三点水的「洋」","没偏旁的「羊」"],"ans":0,"explain":"大海全是水，所以用三点水加羊变成「海洋」的洋！"}],"waves":[{"type":"sign","targetKey":"把","boardText":"手(?)","em":"🔦","hint":"用手握：扌 + 巴","shieldHint":"「手(?)」要用手握，种 扌 + 巴 = 把！"},{"type":"sign","targetKey":"芭","boardText":"(?)蕉","em":"🌿","hint":"植物：艹 + 巴","shieldHint":"「(?)蕉」是植物，种 艹 + 巴 = 芭！"},{"type":"plain"},{"type":"sign","targetKey":"描","boardText":"(?)画","em":"🖌️","hint":"用手画：扌 + 苗","shieldHint":"用手拿笔「(?)画」，种 扌 + 苗 = 描！"},{"type":"sign","targetKey":"洋","boardText":"海(?)","em":"🌊","hint":"大片海水：氵 + 羊","shieldHint":"大海茫茫全是水，种 氵 + 羊 = 洋！"},{"type":"helmet"},{"type":"sign","targetKey":"杷","boardText":"枇(?)果","em":"🍊","hint":"果树：木 + 巴","shieldHint":"枇杷长在树上，种 木 + 巴 = 杷！"}]}]},{"grade":3,"name":"三年级","subtitle":"多音字语境破盾","themeColor":"#e67e22","badge":"多音破盾工坊","levels":[{"id":"g3_1","no":1,"title":"行与长的双面护盾","unit":"三上·多音字专项一","tag":"行(xíng/háng) · 长(cháng/zhǎng)","goal":"根据词语意思，给多音字豌豆配对正确的读音花朵才能击破护盾","coachTip":"同一个字在不同词里读音不同！走路读 xíng，排成一排或银行读 háng；长短读 cháng，长大生长读 zhǎng！","engineType":"recipe","slotALabel":"多音字豌豆","slotBLabel":"","slotCLabel":"读音向日葵","hasToneWheel":false,"cards":{"slotA":["行","长"],"slotB":[],"slotC":["xíng","háng","cháng","zhǎng"]},"recipes":[{"a":"行","c":"xíng","key":"行_xíng","display":"行 xíng","subDisplay":"行走/人行道","speak":"xíng，人行道、行走的行","rhyme":"迈步走路读 xíng（行人、旅行、自行车）"},{"a":"行","c":"háng","key":"行_háng","display":"行 háng","subDisplay":"银行/一行树","speak":"háng，银行、一行白鹭的行","rhyme":"排成队列或行业读 háng（一行白鹭、银行）"},{"a":"长","c":"cháng","key":"长_cháng","display":"长 cháng","subDisplay":"长短/长城","speak":"cháng，万里长城的长","rhyme":"两端距离远读 cháng（长城、长短、长久）"},{"a":"长","c":"zhǎng","key":"长_zhǎng","display":"长 zhǎng","subDisplay":"长大/班长","speak":"zhǎng，茁壮长大的长","rhyme":"发育生长或领头人读 zhǎng（长大、班长、家长）"}],"wrongHints":{"行||cháng":"串台啦！「行」只能读 xíng 或 háng，cháng 是「长」的读音哦！","行||zhǎng":"串台啦！「行」只能读 xíng 或 háng，zhǎng 是「长大」的读音哦！","长||xíng":"串台啦！「长」读 cháng 或 zhǎng，xíng 是「行走」的读音哦！","长||háng":"串台啦！「长」读 cháng 或 zhǎng，háng 是「银行」的读音哦！"},"quizzes":[{"q":"杜甫诗句「两个黄鹂鸣翠柳，一（行）白鹭上青天」读什么？","opts":["háng（排成一队）","xíng（走路）"],"ans":0,"explain":"白鹭排成整齐的一队飞上天，所以读一(háng)白鹭！"},{"q":"「小树苗天天向高处（长）」读什么？","opts":["zhǎng（生长）","cháng（长短）"],"ans":0,"explain":"表示生长发育时读 zhǎng！"}],"waves":[{"type":"sign","targetKey":"行_xíng","boardText":"人【行】道","em":"🚶","hint":"走路：行 + xíng","shieldHint":"人行道是给人走路的，要派「行 xíng」射手！"},{"type":"sign","targetKey":"行_háng","boardText":"银【行】","em":"🏦","hint":"金融行业：行 + háng","shieldHint":"银行表示行业机构，要派「行 háng」射手！"},{"type":"plain"},{"type":"sign","targetKey":"长_cháng","boardText":"万里【长】城","em":"🧱","hint":"距离很远：长 + cháng","shieldHint":"万里长城很长，要派「长 cháng」射手！"},{"type":"sign","targetKey":"长_zhǎng","boardText":"茁壮【长】大","em":"🌱","hint":"生长发育：长 + zhǎng","shieldHint":"小苗生长发育，要派「长 zhǎng」射手！"},{"type":"helmet"},{"type":"sign","targetKey":"行_háng","boardText":"一【行】白鹭","em":"🕊️","hint":"排成一行：行 + háng","shieldHint":"排成一行的白鹭，读 háng 哦！"},{"type":"sign","targetKey":"长_zhǎng","boardText":"值日班【长】","em":"🏅","hint":"领头人：长 + zhǎng","shieldHint":"班长、校长都读 zhǎng 哦！"}]},{"id":"g3_2","no":2,"title":"重与还的语境迷阵","unit":"三上·多音字专项二","tag":"重(zhòng/chóng) · 还(hái/huán)","goal":"准确区分「重要 vs 重新」「还有 vs 归还」的读音","coachTip":"分量沉、要紧读 zhòng，再一次重复读 chóng；表示“仍然还有”读 hái，借东西归还读 huán！","engineType":"recipe","slotALabel":"多音字豌豆","slotBLabel":"","slotCLabel":"读音向日葵","hasToneWheel":false,"cards":{"slotA":["重","还"],"slotB":[],"slotC":["zhòng","chóng","hái","huán"]},"recipes":[{"a":"重","c":"zhòng","key":"重_zhòng","display":"重 zhòng","subDisplay":"重量/重要","speak":"zhòng，举重、重要的重","rhyme":"分量沉甸甸读 zhòng（重量、重要、尊重）"},{"a":"重","c":"chóng","key":"重_chóng","display":"重 chóng","subDisplay":"重新/重阳节","speak":"chóng，重新开始的重","rhyme":"再来一遍或层层叠叠读 chóng（重新、重复、重阳）"},{"a":"还","c":"hái","key":"还_hái","display":"还 hái","subDisplay":"还有/还是","speak":"hái，还有的还","rhyme":"表示仍然、更加读 hái（还有、还好）"},{"a":"还","c":"huán","key":"还_huán","display":"还 huán","subDisplay":"归还/还书","speak":"huán，去图书馆还书的还","rhyme":"借了东西送回去读 huán（归还、还书、春风又绿江南岸明月何时照我还）","power":"three"}],"quizzes":[{"q":"去图书馆把看完的书退回去，叫「（还）书」，怎么读？","opts":["huán 书","hái 书"],"ans":0,"explain":"把借的东西归还回去，一定读 huán！"},{"q":"写错了擦掉「（重）新」写一遍，怎么读？","opts":["chóng 新","zhòng 新"],"ans":0,"explain":"再一次做某事读 chóng！"}],"waves":[{"type":"sign","targetKey":"重_zhòng","boardText":"举【重】冠军","em":"🏋️","hint":"分量大：重 + zhòng","shieldHint":"杠铃很沉是重量，读 zhòng！"},{"type":"sign","targetKey":"重_chóng","boardText":"【重】新出发","em":"🔄","hint":"再一次：重 + chóng","shieldHint":"再一次出发读 chóng 新！"},{"type":"plain"},{"type":"sign","targetKey":"还_hái","boardText":"【还】有一颗","em":"🍬","hint":"仍然有：还 + hái","shieldHint":"表示仍然有，读 hái 有！"},{"type":"sign","targetKey":"还_huán","boardText":"按时归【还】","em":"📚","hint":"退回原主：还 + huán","shieldHint":"归还物品要读 huán！"},{"type":"helmet"},{"type":"sign","targetKey":"重_chóng","boardText":"九九【重】阳","em":"🏔️","hint":"双九重叠：重 + chóng","shieldHint":"两个九重叠叫重(chóng)阳节哦！"}]},{"id":"g3_3","no":3,"title":"好教发三杰合击","unit":"三下·高频多音字总攻","tag":"好(hǎo/hào) · 教(jiāo/jiào) · 发(fā/fà)","goal":"攻克三年级测试最爱考的「好奇 vs 好人」「教书 vs 教室」「发现 vs 白发」","coachTip":"美德优秀读 hǎo，喜爱某事读 hào（好奇、爱好）；老师把本领传给你读一声 jiāo（教书），教室教育读四声 jiào！","engineType":"recipe","slotALabel":"多音字豌豆","slotBLabel":"","slotCLabel":"读音向日葵","hasToneWheel":false,"cards":{"slotA":["好","教","发"],"slotB":[],"slotC":["hǎo","hào","jiāo","jiào","fā","fà"]},"recipes":[{"a":"好","c":"hǎo","key":"好_hǎo","display":"好 hǎo","subDisplay":"美好/好朋友","speak":"hǎo，好朋友的好","rhyme":"友爱优秀读三声 hǎo"},{"a":"好","c":"hào","key":"好_hào","display":"好 hào","subDisplay":"好奇/爱好","speak":"hào，好奇心、爱好的好","rhyme":"表示喜欢、喜爱读四声 hào（好学、好奇、爱好）"},{"a":"教","c":"jiāo","key":"教_jiāo","display":"教 jiāo","subDisplay":"教书/教唱歌","speak":"jiāo，老师教书的教","rhyme":"传授本领读一声 jiāo（教书、教写字）"},{"a":"教","c":"jiào","key":"教_jiào","display":"教 jiào","subDisplay":"教室/教师","speak":"jiào，教室、教育的教","rhyme":"其余组词大多读四声 jiào（教室、教师、请教）"},{"a":"发","c":"fā","key":"发_fā","display":"发 fā","subDisplay":"发现/出发","speak":"fā，出发、发现的发","rhyme":"产生、开展读一声 fā（发明、发现、出发）"},{"a":"发","c":"fà","key":"发_fà","display":"发 fà","subDisplay":"头发/白发","speak":"fà，满头白发的发","rhyme":"头上的毛发读四声 fà（理发、白发苍苍）","power":"three"}],"quizzes":[{"q":"「他对大自然充满了（好）奇心」，怎么读？","opts":["第四声 hào","第三声 hǎo"],"ans":0,"explain":"好奇、好学、爱好都和兴趣喜好有关，读第四声 hào！"},{"q":"爷爷去理发店「理（发）」，怎么读？","opts":["第四声 fà","第一声 fā"],"ans":0,"explain":"指头发时读第四声 fà！"}],"waves":[{"type":"sign","targetKey":"好_hào","boardText":"【好】奇心","em":"🔍","hint":"喜爱探求：好 + hào","shieldHint":"好奇心、爱好都要读四声 hào 哦！"},{"type":"sign","targetKey":"教_jiāo","boardText":"【教】我们唱歌","em":"🎵","hint":"传授动作：教 + jiāo","shieldHint":"教唱歌是传授动作，读第一声 jiāo！"},{"type":"plain"},{"type":"sign","targetKey":"教_jiào","boardText":"明亮的【教】室","em":"🏫","hint":"名词场所：教 + jiào","shieldHint":"教室读第四声 jiào！"},{"type":"sign","targetKey":"发_fà","boardText":"白【发】苍苍","em":"👴","hint":"指头发：发 + fà","shieldHint":"白发指头发，读第四声 fà！"},{"type":"helmet"},{"type":"sign","targetKey":"发_fā","boardText":"科学【发】明","em":"💡","hint":"创造产生：发 + fā","shieldHint":"科学发明读第一声 fā！"},{"type":"sign","targetKey":"好_hǎo","boardText":"要【好】伙伴","em":"🤝","hint":"友爱亲近：好 + hǎo","shieldHint":"好伙伴读第三声 hǎo！"}]}]},{"grade":4,"name":"四年级","subtitle":"成语合体与错别字排雷","themeColor":"#8e44ad","badge":"成语巨炮工坊","levels":[{"id":"g4_1","no":1,"title":"寓言成语排雷战","unit":"四上·寓言成语与辨字","tag":"辨析：待/代 · 睛/晴","goal":"把成语上半截与「字形正确」的下半截合体成四字成语巨炮，避开错别字陷阱卡！","coachTip":"小心卡槽里混进了错别字陷阱卡！守着树桩【等待】兔子用「待兔」，给巨龙画上【眼睛】用目字旁「点睛」！","engineType":"recipe","slotALabel":"成语上阕豌豆","slotBLabel":"","slotCLabel":"成语下阕向日葵(含陷阱卡)","hasToneWheel":false,"cards":{"slotA":["守株","画龙","亡羊","刻舟"],"slotB":[],"slotC":["待兔","代兔","点睛","点晴","补牢","求剑"]},"recipes":[{"a":"守株","c":"待兔","key":"守株待兔","display":"守株待兔","subDisplay":"白等好运，不知变通","speak":"守株待兔，等待的待","rhyme":"守着树桩等兔子：双人旁「待」表示等待！","power":"three"},{"a":"画龙","c":"点睛","key":"画龙点睛","display":"画龙点睛","subDisplay":"关键一笔使内容传神","speak":"画龙点睛，目字旁的睛","rhyme":"给龙点上眼珠飞上天：目字旁「睛」代表眼睛！","power":"three"},{"a":"亡羊","c":"补牢","key":"亡羊补牢","display":"亡羊补牢","subDisplay":"出了差错及时补救","speak":"亡羊补牢，为时未晚","rhyme":"丢了羊修补羊圈：「亡」在这里是丢失的意思！","power":"three"},{"a":"刻舟","c":"求剑","key":"刻舟求剑","display":"刻舟求剑","subDisplay":"情况变了仍死守老办法","speak":"刻舟求剑","rhyme":"船走了还在记号处捞剑：比喻不懂得跟着情况变通！","power":"three"}],"wrongHints":{"守株||代兔":"炸炉啦！「代」是代替，「待」才是等待，守着树桩等兔子一定要用「待兔」！","*|代兔":"错别字陷阱！「代兔」是错别字，正确写法是双人旁的「待兔」哦！","画龙||点晴":"炸炉啦！日字旁「晴」是晴天，目字旁「睛」才是眼睛，千万别写成画龙点晴！","*|点晴":"错别字陷阱！画龙点的是眼睛，要用目字旁的「点睛」哦！"},"quizzes":[{"q":"「亡羊补牢」里的「亡」是什么意思？","opts":["丢失、逃跑","死亡"],"ans":0,"explain":"古文中「亡羊」指羊丢失跑掉了，赶快修补羊圈还不算晚！"},{"q":"写作文最后一句点明中心，让文章活起来，叫什么？","opts":["画龙点睛（目字旁）","画龙点晴（日字旁）"],"ans":0,"explain":"点上眼睛龙就飞走了，比喻关键一笔传神！"}],"waves":[{"type":"sign","targetKey":"守株待兔","boardText":"死守树桩妄想白捡","em":"🐇","hint":"守株 + 待兔(双人旁)","shieldHint":"这个意思对应「守株待兔」哦！"},{"type":"sign","targetKey":"画龙点睛","boardText":"关键一笔神采飞扬","em":"🐉","hint":"画龙 + 点睛(目字旁)","shieldHint":"关键一笔传神对应「画龙点睛」！"},{"type":"plain"},{"type":"sign","targetKey":"亡羊补牢","boardText":"犯错之后及时补救","em":"🐑","hint":"亡羊 + 补牢","shieldHint":"及时修补差错对应「亡羊补牢」！"},{"type":"helmet"},{"type":"sign","targetKey":"刻舟求剑","boardText":"船动印记死板找剑","em":"⛵","hint":"刻舟 + 求剑","shieldHint":"不懂变通找宝剑对应「刻舟求剑」！"}]},{"id":"g4_2","no":2,"title":"期末听写错字克星","unit":"四下·高频易错成语攻坚","tag":"辨析：及/急 · 息/熄 · 厉/励","goal":"彻底消灭「迫不及待、川流不息、再接再厉」三大最高频错别字","coachTip":"来不及等待是「迫不及待」（不是急），河水奔流不停歇是「川流不息」（不是火字旁熄），磨快刀刃继续努力是「再接再厉」（不是励）！","engineType":"recipe","slotALabel":"成语上阕豌豆","slotBLabel":"","slotCLabel":"成语下阕向日葵(含陷阱卡)","hasToneWheel":false,"cards":{"slotA":["迫不","川流","再接"],"slotB":[],"slotC":["及待","急待","不息","不熄","再厉","再励"]},"recipes":[{"a":"迫不","c":"及待","key":"迫不及待","display":"迫不及待","subDisplay":"急迫得等不及了","speak":"迫不及待，来不及的及","rhyme":"「及」是来得及，「迫不及待」指急迫得来不及等待！","power":"three"},{"a":"川流","c":"不息","key":"川流不息","display":"川流不息","subDisplay":"行人车马像河水连续不断","speak":"川流不息，休息停止的息","rhyme":"「息」是停止，「川流不息」指像河水一样流淌不停！","power":"three"},{"a":"再接","c":"再厉","key":"再接再厉","display":"再接再厉","subDisplay":"一次次继续努力不松劲","speak":"再接再厉，磨刀石的厉","rhyme":"「厉」原指磨快嘴喙，千万别多加力字旁写成励哦！","power":"three"}],"wrongHints":{"迫不||急待":"炸炉啦！「迫」本身就是急迫，「不及」是来不及，写成「急待」就重复写错啦！","*|急待":"陷阱卡！正确成语是「迫不及待」（来不及等待）哦！","川流||不熄":"炸炉啦！火字旁「熄」是熄灭火苗，河水不停流淌要用停止意义的「不息」！","*|不熄":"陷阱卡！水流不用火字旁，要选「不息」！","再接||再励":"炸炉啦！期末考头号易错字：「再接再厉」没有力字旁，选「再厉」才对！","*|再励":"陷阱卡！「再接再厉」的「厉」是磨快的意思，不能写成鼓励的「励」！"},"quizzes":[{"q":"老师在成绩单写评语鼓励你继续努力，哪个写法全对？","opts":["再接再厉","再接再励"],"ans":0,"explain":"「再接再厉」没有力字旁，记住“磨刀再战用厂字厉”！"},{"q":"马路上车辆来来往往连续不断，用哪个词？","opts":["川流不息","川流不熄"],"ans":0,"explain":"像河水（川）一样流淌不停止（息）！"}],"waves":[{"type":"sign","targetKey":"迫不及待","boardText":"急得一刻也等不了","em":"🎁","hint":"迫不 + 及待(来不及)","shieldHint":"急得来不及等是「迫不及待」！"},{"type":"sign","targetKey":"川流不息","boardText":"车马行人连续不断","em":"🚗","hint":"川流 + 不息(停止)","shieldHint":"连续不断像流水是「川流不息」！"},{"type":"plain"},{"type":"sign","targetKey":"再接再厉","boardText":"毫不松懈继续努力","em":"🏆","hint":"再接 + 再厉(无力旁)","shieldHint":"继续努力拼搏是「再接再厉」！"},{"type":"helmet"},{"type":"sign","targetKey":"迫不及待","boardText":"拆礼物【迫不?待】","em":"🎉","hint":"选「及待」别选「急待」","shieldHint":"派「迫不及待」巨炮来净化它！"}]},{"id":"g4_3","no":3,"title":"神话英雄合体阵","unit":"四上·第四单元神话故事","tag":"精卫 · 女娲 · 盘古 · 铁杵","goal":"将统编四年级必学神话与历史人物故事准确配合成语巨炮","coachTip":"盘古开天辟地，精卫衔石填海，女娲炼石补天，李白感叹铁杵磨成针！","engineType":"recipe","slotALabel":"典故上阕豌豆","slotBLabel":"","slotCLabel":"典故下阕向日葵","hasToneWheel":false,"cards":{"slotA":["精卫","女娲","开天","铁杵"],"slotB":[],"slotC":["填海","补天","辟地","成针"]},"recipes":[{"a":"精卫","c":"填海","key":"精卫填海","display":"精卫填海","subDisplay":"炎帝少女化鸟衔木石填东海","speak":"精卫填海，坚韧不拔","rhyme":"常衔西山之木石，以堙于东海——精卫填海！","power":"three"},{"a":"女娲","c":"补天","key":"女娲补天","display":"女娲补天","subDisplay":"炼五彩石修补苍天造福人类","speak":"女娲补天","rhyme":"炼五色石以补苍天——女娲补天！","power":"three"},{"a":"开天","c":"辟地","key":"开天辟地","display":"开天辟地","subDisplay":"盘古巨人劈开混沌创造天地","speak":"开天辟地","rhyme":"轻而清者上升为天，重而浊者下沉为地——盘古开天辟地！","power":"three"},{"a":"铁杵","c":"成针","key":"铁杵成针","display":"铁杵成针","subDisplay":"只要功夫深铁棒磨成绣花针","speak":"铁杵成针，持之以恒","rhyme":"只要功夫深，铁杵磨成针（李白逢老媪典故）！","power":"three"}],"quizzes":[{"q":"《精卫填海》中「以堙于东海」的「堙」是什么意思？","opts":["填塞","淹没"],"ans":0,"explain":"课下注释必考：「堙（yīn）」就是填塞的意思！"},{"q":"《铁杵成针》讲的是哪位大诗人小时候受启发读书的故事？","opts":["李白","杜甫"],"ans":0,"explain":"世传李太白读书山中，未成，弃去，过是溪，逢老媪方磨铁杵！"}],"waves":[{"type":"sign","targetKey":"精卫填海","boardText":"化鸟衔石矢志不渝","em":"🐦","hint":"精卫 + 填海","shieldHint":"衔木石填东海是「精卫填海」！"},{"type":"sign","targetKey":"开天辟地","boardText":"盘古巨人劈开混沌","em":"🪓","hint":"开天 + 辟地","shieldHint":"盘古创世是「开天辟地」！"},{"type":"plain"},{"type":"sign","targetKey":"女娲补天","boardText":"熔炼五彩石修苍穹","em":"🌈","hint":"女娲 + 补天","shieldHint":"炼五彩石是「女娲补天」！"},{"type":"helmet"},{"type":"sign","targetKey":"铁杵成针","boardText":"老奶奶溪边磨铁棒","em":"🪡","hint":"铁杵 + 成针","shieldHint":"铁棒磨成针是「铁杵成针」！"}]}]},{"grade":5,"name":"五年级","subtitle":"古诗飞花与读书名言","themeColor":"#0f9d8a","badge":"古诗飞花工坊","levels":[{"id":"g5_1","no":1,"title":"山水清音飞花令","unit":"五上·第七单元自然之趣","tag":"山居秋暝 · 枫桥夜泊 · 渔歌子","goal":"将唐代写景名诗的上句豌豆与下句向日葵合体，净化意境糊涂怪","coachTip":"诗中有画：王维写秋夜松林清泉，张继写江南秋夜渔火钟声，张志和写春日白鹭桃花鳜鱼！","engineType":"recipe","slotALabel":"上句诗豌豆","slotBLabel":"","slotCLabel":"下句诗向日葵","hasToneWheel":false,"cards":{"slotA":["明月松间照","月落乌啼霜满天","西塞山前白鹭飞","竹喧归浣女"],"slotB":[],"slotC":["清泉石上流","江枫渔火对愁眠","桃花流水鳜鱼肥","莲动下渔舟"]},"recipes":[{"a":"明月松间照","c":"清泉石上流","key":"山居秋暝_1","display":"明月·清泉","shortLabel":"清泉石上流","subDisplay":"唐·王维《山居秋暝》","speak":"明月松间照，清泉石上流","rhyme":"一静一动，月光洒松林，清泉流石上——王维《山居秋暝》！","power":"three"},{"a":"竹喧归浣女","c":"莲动下渔舟","key":"山居秋暝_2","display":"竹喧·莲动","shortLabel":"莲动下渔舟","subDisplay":"唐·王维《山居秋暝》","speak":"竹喧归浣女，莲动下渔舟","rhyme":"竹林欢笑洗衣归，莲叶摇动渔船行——王维《山居秋暝》！","power":"three"},{"a":"月落乌啼霜满天","c":"江枫渔火对愁眠","key":"枫桥夜泊","display":"江枫·渔火","shortLabel":"江枫渔火","subDisplay":"唐·张继《枫桥夜泊》","speak":"月落乌啼霜满天，江枫渔火对愁眠","rhyme":"姑苏城外寒山寺，夜半钟声到客船——张继《枫桥夜泊》！","power":"three"},{"a":"西塞山前白鹭飞","c":"桃花流水鳜鱼肥","key":"渔歌子","display":"白鹭·桃花","shortLabel":"桃花鳜鱼肥","subDisplay":"唐·张志和《渔歌子》","speak":"西塞山前白鹭飞，桃花流水鳜鱼肥","rhyme":"青箬笠，绿蓑衣，斜风细雨不须归——张志和《渔歌子》！","power":"three"}],"quizzes":[{"q":"苏轼夸赞「诗中有画，画中有诗」说的是哪位唐代诗人？","opts":["王维（《山居秋暝》作者）","张继（《枫桥夜泊》作者）"],"ans":0,"explain":"王维既是大诗人又是大画家，被苏轼赞为“味摩诘之诗，诗中有画”！"},{"q":"「西塞山前白鹭飞，桃花流水鳜鱼肥」描写的是哪个季节？","opts":["春季（桃花盛开）","秋季（霜满天）"],"ans":0,"explain":"桃花盛开、春水初涨，正是江南春天美景！"}],"waves":[{"type":"sign","targetKey":"山居秋暝_1","boardText":"月洒松林泉流石上","em":"🌕","hint":"明月松间照 + 清泉石上流","shieldHint":"松林明月与清泉，对应「明月松间照，清泉石上流」！"},{"type":"sign","targetKey":"渔歌子","boardText":"春日白鹭桃花肥鱼","em":"🌸","hint":"西塞山前白鹭飞 + 桃花流水鳜鱼肥","shieldHint":"白鹭桃花鳜鱼，对应张志和《渔歌子》！"},{"type":"plain"},{"type":"sign","targetKey":"枫桥夜泊","boardText":"秋霜乌啼客船愁眠","em":"🍁","hint":"月落乌啼霜满天 + 江枫渔火对愁眠","shieldHint":"霜天渔火愁眠，对应张继《枫桥夜泊》！"},{"type":"helmet"},{"type":"sign","targetKey":"山居秋暝_2","boardText":"竹林欢笑莲叶摇渔船","em":"🎋","hint":"竹喧归浣女 + 莲动下渔舟","shieldHint":"洗衣少女与渔舟，对应「竹喧归浣女，莲动下渔舟」！"}]},{"id":"g5_2","no":2,"title":"家国赤子爱国篇","unit":"五上·第四单元爱国情怀","tag":"示儿 · 题临安邸 · 己亥杂诗","goal":"熟记五年级必考三大爱国古诗名句与情感主旨","coachTip":"陆游临终盼望收复中原，林升讽刺权贵醉生梦死，龚自珍呼唤变革重用人才！","engineType":"recipe","slotALabel":"爱国诗上句","slotBLabel":"","slotCLabel":"爱国诗下句","hasToneWheel":false,"cards":{"slotA":["王师北定中原日","暖风熏得游人醉","我劝天公重抖擞"],"slotB":[],"slotC":["家祭无忘告乃翁","直把杭州作汴州","不拘一格降人才"]},"recipes":[{"a":"王师北定中原日","c":"家祭无忘告乃翁","key":"示儿","display":"示儿·陆游","shortLabel":"告乃翁","subDisplay":"宋·陆游《示儿》","speak":"王师北定中原日，家祭无忘告乃翁","rhyme":"乃翁就是你们的父亲——陆游临终最牵挂的仍是祖国统一！","power":"three"},{"a":"暖风熏得游人醉","c":"直把杭州作汴州","key":"题临安邸","display":"题临安邸","shortLabel":"作汴州","subDisplay":"宋·林升《题临安邸》","speak":"暖风熏得游人醉，直把杭州作汴州","rhyme":"西湖歌舞几时休？辛辣讽刺忘记失地、享乐沉醉的权贵！","power":"three"},{"a":"我劝天公重抖擞","c":"不拘一格降人才","key":"己亥杂诗","display":"己亥杂诗","shortLabel":"降人才","subDisplay":"清·龚自珍《己亥杂诗》","speak":"我劝天公重抖擞，不拘一格降人才","rhyme":"打破死板规矩，呼唤风雷激荡涌现救国杰出人才！","power":"three"}],"quizzes":[{"q":"《示儿》中「家祭无忘告乃翁」的「乃翁」指的是谁？","opts":["你们的父亲（陆游自称）","你们的爷爷"],"ans":0,"explain":"「乃」是你的、你们的，「乃翁」就是你们的父亲！"},{"q":"「直把杭州作汴州」中的「汴州」是北宋灭亡前的哪座都城？","opts":["今河南开封","今江苏南京"],"ans":0,"explain":"北宋都城汴京（开封）沦陷后，南宋权贵却在临安（杭州）醉生梦死！"}],"waves":[{"type":"sign","targetKey":"示儿","boardText":"收复中原祭祀告诉我","em":"🕯️","hint":"王师北定中原日 + 家祭无忘告乃翁","shieldHint":"盼望收复中原祭告父亲，对应陆游《示儿》！"},{"type":"sign","targetKey":"己亥杂诗","boardText":"打破常规降下栋梁才","em":"⚡","hint":"我劝天公重抖擞 + 不拘一格降人才","shieldHint":"渴望杰出人才涌现，对应龚自珍《己亥杂诗》！"},{"type":"plain"},{"type":"sign","targetKey":"题临安邸","boardText":"沉迷歌舞忘却旧都城","em":"🏯","hint":"暖风熏得游人醉 + 直把杭州作汴州","shieldHint":"把杭州当汴州，对应林升《题临安邸》！"},{"type":"helmet"},{"type":"sign","targetKey":"示儿","boardText":"死去元知万事空下阕","em":"📜","hint":"王师北定中原日 + 家祭无忘告乃翁","shieldHint":"《示儿》后两句是「王师北定中原日，家祭无忘告乃翁」！"}]},{"id":"g5_3","no":3,"title":"古人谈读书智慧阵","unit":"五上·第八单元读书明智","tag":"论语 · 观书有感","goal":"掌握统编五年级必背读书格言与朱熹哲理诗","coachTip":"不断补充新知识心智才能清澈如活水；虚心向不如自己的人请教叫「不耻下问」！","engineType":"recipe","slotALabel":"名句上阕豌豆","slotBLabel":"","slotCLabel":"名句下阕向日葵","hasToneWheel":false,"cards":{"slotA":["问渠那得清如许","敏而好学","知之为知之"],"slotB":[],"slotC":["为有源头活水来","不耻下问","不知为不知"]},"recipes":[{"a":"问渠那得清如许","c":"为有源头活水来","key":"观书有感","display":"源头活水","shortLabel":"活水来","subDisplay":"宋·朱熹《观书有感》","speak":"问渠那得清如许，为有源头活水来","rhyme":"池塘之所以清澈见底，是因为有源头活水不断注入（比喻不断读书汲取新知）！","power":"three"},{"a":"敏而好学","c":"不耻下问","key":"论语_好学","display":"敏而好学","shortLabel":"不耻下问","subDisplay":"《论语》读书态度","speak":"敏而好学，不耻下问","rhyme":"聪敏又勤奋好学，不以向地位、学问不如自己的人请教为耻！","power":"three"},{"a":"知之为知之","c":"不知为不知","key":"论语_求实","display":"实事求是","shortLabel":"是知也","subDisplay":"《论语》是知(智)也","speak":"知之为知之，不知为不知，是知也","rhyme":"懂就是懂，不懂就是不懂，这才是真正的智慧（最后一个“知”同“智”）！","power":"three"}],"quizzes":[{"q":"「知之为知之，不知为不知，是知也」最后一个「知」怎么读、什么意思？","opts":["读 zhì，同“智”（智慧）","读 zhī，知道"],"ans":0,"explain":"课文重点古今字：最后一个“知”通“智”，意思是这才是智慧呀！"},{"q":"「敏而好学，不耻下问」里的「敏」是什么意思？","opts":["聪敏","敏捷跑得快"],"ans":0,"explain":"「敏」指天资聪敏，「好(hào)学」指喜好学习！"}],"waves":[{"type":"sign","targetKey":"观书有感","boardText":"不断读书补充新知识","em":"💧","hint":"问渠那得清如许 + 为有源头活水来","shieldHint":"比喻不断汲取新知识，派「源头活水」大炮！"},{"type":"sign","targetKey":"论语_好学","boardText":"聪敏勤学虚心向人请教","em":"🙏","hint":"敏而好学 + 不耻下问","shieldHint":"谦虚向他人请教，派「敏而好学·不耻下问」！"},{"type":"plain"},{"type":"sign","targetKey":"论语_求实","boardText":"做学问老实不装懂","em":"📖","hint":"知之为知之 + 不知为不知","shieldHint":"懂就是懂不懂不装懂，派「知之为知之」！"},{"type":"helmet"},{"type":"sign","targetKey":"观书有感","boardText":"半亩方塘一鉴开名句","em":"🏞️","hint":"问渠那得清如许 + 为有源头活水来","shieldHint":"《观书有感》千古名句是「问渠那得清如许，为有源头活水来」！"}]}]},{"grade":6,"name":"六年级","subtitle":"小升初易错音与文言总攻","themeColor":"#d93829","badge":"毕业总攻工坊","levels":[{"id":"g6_1","no":1,"title":"小升初易错声调战","unit":"六年级·字音易错题榜首","tag":"高阶拼音回归：氛围/惩罚/潜水","goal":"用拼音合体修正平时口语最容易读错声调的 6 个小升初高频必考字","coachTip":"口语最容易读错：氛(fēn)围读一声不读四声！惩(chéng)罚、潜(qián)水、洞穴(xué)全读第二声！夺冠(guàn)读第四声！","engineType":"pinyin","slotALabel":"声母豌豆","slotBLabel":"介母火炬花","slotCLabel":"韵母向日葵(点准声调!)","hasToneWheel":true,"dict":{"fēn":{"ch":"氛","w":"氛围(一声fēn)","em":"🎭"},"qián":{"ch":"潜","w":"潜水(二声qián)","em":"🤿"},"chéng":{"ch":"惩","w":"惩罚(二声chéng)","em":"⚖️"},"chǔ":{"ch":"处","w":"处理(三声chǔ)","em":"📋"},"guàn":{"ch":"冠","w":"冠军(四声guàn)","em":"🥇"},"xué":{"ch":"穴","w":"洞穴(二声xué)","em":"🕳️"}},"cards":{"slotA":["f","q","ch","g","x"],"slotB":["i","u"],"slotC":["en","an","eng","u","üe"]},"quizzes":[{"q":"小升初真题：「节日热烈的（氛）围」正确读音是？","opts":["第一声 fēn 围","第四声 fèn 围"],"ans":0,"explain":"90%的人日常读错！「氛」只有第一声 fēn 这个读音！"},{"q":"「严厉（惩）罚」的「惩」读第几声？","opts":["第二声 chéng","第三声 chěng"],"ans":0,"explain":"惩罚读第二声 chéng，千万别读成三声！"}],"waves":[{"type":"sign","targetKey":"fēn","boardText":"【氛】围","em":"🎭","hint":"一声：f + ēn（别选四声!）"},{"type":"sign","targetKey":"chéng","boardText":"【惩】罚","em":"⚖️","hint":"二声：ch + éng（别选三声!）"},{"type":"plain"},{"type":"sign","targetKey":"qián","boardText":"【潜】水","em":"🤿","hint":"三拼二声：q + i + án"},{"type":"sign","targetKey":"guàn","boardText":"勇夺【冠】军","em":"🥇","hint":"三拼四声：g + u + àn"},{"type":"helmet"},{"type":"sign","targetKey":"xué","boardText":"蚁【穴】","em":"🕳️","hint":"二声去点：x + üé → xué"},{"type":"sign","targetKey":"chǔ","boardText":"【处】理问题","em":"📋","hint":"动作读三声：ch + ǔ"}]},{"id":"g6_2","no":2,"title":"小升初多音生死局","unit":"六年级·易混多音词攻坚","tag":"参差 · 倔强 · 载 · 哄","goal":"攻克毕业考卷高频多音词：参差不齐、性格倔强、满载而归、三年五载、一哄而散","coachTip":"记口诀：年载记录读三声 zǎi（三年五载、记载），装满运输读四声 zài（满载而归）；参差读平舌+翘舌？不对，都是平舌 cēn cī！","engineType":"recipe","slotALabel":"高频词豌豆","slotBLabel":"","slotCLabel":"标准注音向日葵","hasToneWheel":false,"cards":{"slotA":["参差","倔强","载","哄"],"slotB":[],"slotC":["cēn cī","jué jiàng","zǎi","zài","hōng","hòng"]},"recipes":[{"a":"参差","c":"cēn cī","key":"参差_cēncī","display":"参差 cēn cī","subDisplay":"参差不齐(均平舌音)","speak":"参差不齐，cēn cī","rhyme":"《草原》重点词：参差(cēn cī)都是平舌音，长短高低不齐！","power":"three"},{"a":"倔强","c":"jué jiàng","key":"倔强_juéjiàng","display":"倔强 jué jiàng","subDisplay":"性格刚强不屈","speak":"倔强，jué jiàng","rhyme":"「强」表示固执不屈时读四声 jiàng（倔强）！","power":"three"},{"a":"载","c":"zǎi","key":"载_zǎi","display":"载 zǎi","subDisplay":"三年五载/记载","speak":"zǎi，三年五载、刊载的载","rhyme":"表示“年”或“写下来记录”读三声 zǎi（千载难逢、记载）！"},{"a":"载","c":"zài","key":"载_zài","display":"载 zài","subDisplay":"满载而归/载重","speak":"zài，满载而归的载","rhyme":"表示用交通工具装运、充满读四声 zài（满载而归、载歌载舞）！"},{"a":"哄","c":"hōng","key":"哄_hōng","display":"哄 hōng","subDisplay":"哄堂大笑","speak":"hōng，哄堂大笑的哄","rhyme":"许多人同时发出笑声读一声 hōng（哄堂大笑）！"},{"a":"哄","c":"hòng","key":"哄_hòng","display":"哄 hòng","subDisplay":"一哄而散/起哄","speak":"hòng，一哄而散的哄","rhyme":"吵闹起哄或乱糟糟散开读四声 hòng（起哄、一哄而散）！"}],"quizzes":[{"q":"「千（载）难逢」和「（载）歌载舞」分别读第几声？","opts":["前者三声 zǎi，后者四声 zài","两个都读四声 zài"],"ans":0,"explain":"千载难逢指一千年（zǎi），载歌载舞指边歌边舞充满欢乐（zài）！"},{"q":"统编六上老舍《草原》中「勾勒出（参差）的翠色」，怎么读？","opts":["平舌音 cēn cī","翘舌音 chān chā"],"ans":0,"explain":"必考易错音：参差读平舌 cēn cī！"}],"waves":[{"type":"sign","targetKey":"参差_cēncī","boardText":"【参差】不齐","em":"🌲","hint":"平舌音：参差 + cēn cī","shieldHint":"参差不齐读 cēn cī 哦！"},{"type":"sign","targetKey":"载_zài","boardText":"满【载】而归","em":"🚢","hint":"装满货物：载 + zài","shieldHint":"船装满货归来读四声 zài！"},{"type":"plain"},{"type":"sign","targetKey":"载_zǎi","boardText":"史册记【载】","em":"📜","hint":"文字记录：载 + zǎi","shieldHint":"记录在书册上读三声 zǎi！"},{"type":"sign","targetKey":"倔强_juéjiàng","boardText":"脾气【倔强】","em":"🪨","hint":"固执刚强：倔强 + jué jiàng","shieldHint":"倔强读 jué jiàng！"},{"type":"helmet"},{"type":"sign","targetKey":"哄_hōng","boardText":"【哄】堂大笑","em":"😄","hint":"众人同笑：哄 + hōng","shieldHint":"大家一起大笑读一声 hōng！"},{"type":"sign","targetKey":"哄_hòng","boardText":"一【哄】而散","em":"💨","hint":"吵闹散开：哄 + hòng","shieldHint":"一哄而散读四声 hòng！"}]},{"id":"g6_3","no":3,"title":"文言古诗巅峰决战","unit":"六年级·文言名篇与咏物诗","tag":"伯牙鼓琴 · 竹石 · 春夜喜雨","goal":"融会贯通六年级必背文言《伯牙鼓琴》《两小儿辩日》与风骨名诗《竹石》","coachTip":"高山流水遇知音，千磨万击显竹魂，随风潜入润万物！合体巅峰巨炮迎接终极考验！","engineType":"recipe","slotALabel":"经典上句豌豆","slotBLabel":"","slotCLabel":"经典下句向日葵","hasToneWheel":false,"cards":{"slotA":["巍巍乎若太山","千磨万击还坚劲","随风潜入夜","日初出大如车盖"],"slotB":[],"slotC":["汤汤乎若流水","任尔东西南北风","润物细无声","及日中则如盘盂"]},"recipes":[{"a":"巍巍乎若太山","c":"汤汤乎若流水","key":"伯牙鼓琴","display":"高山流水","shortLabel":"汤汤若流水","subDisplay":"《伯牙鼓琴》知音典故","speak":"巍巍乎若太山，汤汤乎若流水","rhyme":"注意「汤汤」在这里读 shāng shāng，形容水流浩荡的样子！","power":"three"},{"a":"千磨万击还坚劲","c":"任尔东西南北风","key":"竹石","display":"竹石风骨","shortLabel":"东西南北风","subDisplay":"清·郑燮《竹石》托物言志","speak":"千磨万击还坚劲，任尔东西南北风","rhyme":"咬定青山不放松，立根原在破岩中——托物言志赞美刚毅气节！","power":"three"},{"a":"随风潜入夜","c":"润物细无声","key":"春夜喜雨","display":"润物无声","shortLabel":"润物细无声","subDisplay":"唐·杜甫《春夜喜雨》","speak":"随风潜入夜，润物细无声","rhyme":"春雨悄无声息滋润万物，常用来赞美老师无私奉献的熏陶！","power":"three"},{"a":"日初出大如车盖","c":"及日中则如盘盂","key":"两小儿辩日","display":"两小儿辩日","shortLabel":"如盘盂","subDisplay":"《列子·两小儿辩日》","speak":"日初出大如车盖，及日中则如盘盂","rhyme":"早晨太阳大如车棚，到了中午小如盘子——古人善于观察思考！","power":"three"}],"quizzes":[{"q":"《伯牙鼓琴》中「汤汤乎若流水」的「汤汤」正确读音是？","opts":["shāng shāng（水流大而急）","tāng tāng"],"ans":0,"explain":"六上文言必考字音：汤汤读 shāng shāng，形容水势浩荡！"},{"q":"郑燮《竹石》表面写岩竹坚韧，实际表达自己刚正不阿，这种写法叫？","opts":["托物言志","借景抒情"],"ans":0,"explain":"《竹石》《马诗》《石灰吟》都是六下重点“托物言志”诗！"}],"waves":[{"type":"sign","targetKey":"伯牙鼓琴","boardText":"琴声高如泰山浩如江水","em":"琴","hint":"巍巍乎若太山 + 汤汤乎若流水","shieldHint":"高山流水知音典故出自《伯牙鼓琴》！"},{"type":"sign","targetKey":"竹石","boardText":"历经磨难不怕四面狂风","em":"🎍","hint":"千磨万击还坚劲 + 任尔东西南北风","shieldHint":"赞美岩竹坚韧不拔出自《竹石》！"},{"type":"plain"},{"type":"sign","targetKey":"春夜喜雨","boardText":"春雨悄悄滋养万物生长","em":"🌧️","hint":"随风潜入夜 + 润物细无声","shieldHint":"赞美潜移默化滋润出自《春夜喜雨》！"},{"type":"helmet"},{"type":"sign","targetKey":"两小儿辩日","boardText":"早晨太阳如车棚中午如盘","em":"☀️","hint":"日初出大如车盖 + 及日中则如盘盂","shieldHint":"观察早晨与中午太阳大小出自《两小儿辩日》！"}]}]}];
+const LOBBY_ART = ['assets/pvz25d_lite/plant_twin.png', 'assets/pvz25d_lite/plant_torch.png', 'assets/pvz25d_lite/plant_cannon.png'];
+
+const sound = new window.SoundManager();
+const canvas = document.getElementById('game-canvas');
+const ctx = canvas.getContext('2d');
+
+let currentGradeNum = (window.storage.loadProfile().selectedGrade) || 1;
+let currentGradeObj = ALL_GRADES[0];
+let currentLevelObj = ALL_GRADES[0].levels[0];
+let toastTimer = null;
+let bannerTimer = null;
+let draggingCard = null;
+let justDraggedUntil = 0;
+
+function showToast(msg, ms = 2600) {
+  const el = document.getElementById('toast-banner');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+}
+
+const engine = new window.Engine25D(sound, {
+  onSyncUI(hud) {
+    document.getElementById('sun-value').textContent = String(hud.sun);
+    const cb = document.getElementById('combo-badge');
+    cb.textContent = hud.combo + '连击';
+    cb.classList.toggle('show', hud.combo >= 2);
+
+    document.getElementById('btn-shovel').classList.toggle('active', !!hud.shovelMode);
+    document.getElementById('btn-slow').classList.toggle('active', !!hud.slowMode);
+    document.getElementById('ult-pct').textContent = hud.ultEnergy + '%';
+    document.getElementById('btn-ult').classList.toggle('ult-ready', hud.ultEnergy >= 100);
+    if (hud.coachText) document.getElementById('coach-text').textContent = hud.coachText;
+
+    // 同步分步 Tab 与当前卡片渲染（保证电脑宽屏和手机横屏 100% 一张不裁切）
+    if (hud.activeStepTab && hud.activeStepTab !== renderedStepTab) {
+      renderedStepTab = hud.activeStepTab;
+      renderStepTray(currentLevelObj, renderedStepTab, hud);
+    }
+
+    const hl = hud.highlightCardVals || [];
+    document.querySelectorAll('.step-tab-btn').forEach((btn) => {
+      const role = btn.dataset.role;
+      btn.classList.toggle('active', role === renderedStepTab);
+      const list = (currentLevelObj.cards && currentLevelObj.cards[role]) || [];
+      btn.classList.toggle('tab-hint', role !== renderedStepTab && list.some((v) => hl.includes(v)));
+    });
+    document.querySelectorAll('.seed-card').forEach((el) => {
+      const uid = el.dataset.uid;
+      const val = el.dataset.val;
+      const cost = Number(el.dataset.cost) || 25;
+      el.classList.toggle('selected', !!(hud.selectedCard && hud.selectedCard.uid === uid));
+      el.classList.toggle('disabled', hud.sun < cost);
+      el.classList.toggle('hint-glow', hl.includes(val));
+    });
+
+    // 同步顶部目标字块收集槽
+    const tb = document.getElementById('targets-bar');
+    if (hud.targets && hud.targets.length) {
+      tb.innerHTML = '<span class="targets-title">本关目标:</span>' +
+        hud.targets.slice(0, 6).map((t) =>
+          `<span class="target-chip ${t.done ? 'done' : ''}">${t.done ? '✓' : ''}${t.label.slice(0, 4)}</span>`
+        ).join('');
+    }
+  },
+  onBanner(b) {
+    document.getElementById('fb-formula').textContent = b.formula;
+    document.getElementById('fb-rhyme').textContent = b.rhyme;
+    const el = document.getElementById('fusion-banner');
+    el.classList.add('show');
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(() => el.classList.remove('show'), 3200);
+  },
+  onToast(msg, ms) { showToast(msg, ms); },
+  onRequestTone(req) {
+    const overlay = document.getElementById('tone-wheel-overlay');
+    const grid = document.getElementById('tone-grid');
+    document.getElementById('tone-wheel-title').textContent = `为「${req.plant.slotA}${req.plant.slotB || ''} + ${req.slotCVal}」选择声调`;
+    grid.innerHTML = '';
+    const names = ['一声平 →', '二声扬 ↗', '三声拐 ↘↗', '四声降 ↘'];
+    [1, 2, 3, 4].forEach((t) => {
+      const btn = document.createElement('button');
+      btn.className = 'tone-btn';
+      if (req.suggestedTone === t) {
+        btn.style.boxShadow = '0 0 0 4px #ff922b, 0 0 18px #ffd43b';
+      }
+      btn.textContent = `${window.rules.applyTone(req.slotCVal, t)}  ${names[t - 1]}`;
+      btn.onclick = () => {
+        overlay.classList.remove('show');
+        engine.applyFusion(req.plant, req.slotCVal, t, req.cost);
+      };
+      grid.appendChild(btn);
+    });
+    const cancelBtn = document.createElement('button');
+    cancelBtn.className = 'wood-pill-btn';
+    cancelBtn.style.marginTop = '12px';
+    cancelBtn.textContent = '取消选择';
+    cancelBtn.onclick = () => {
+      overlay.classList.remove('show');
+      engine.setModalPaused(false);
+    };
+    grid.appendChild(cancelBtn);
+    overlay.classList.add('show');
+  },
+  onQuiz(q) {
+    const overlay = document.getElementById('quiz-overlay');
+    document.getElementById('quiz-q').textContent = q.q;
+    const exp = document.getElementById('quiz-exp');
+    exp.style.display = 'none';
+    const opts = document.getElementById('quiz-opts');
+    opts.innerHTML = '';
+    q.opts.forEach((optText, idx) => {
+      const b = document.createElement('button');
+      b.className = 'quiz-opt-btn';
+      b.textContent = (idx === 0 ? 'A. ' : 'B. ') + optText;
+      b.onclick = () => {
+        const right = idx === q.ans;
+        exp.textContent = (right ? '✅ 答对啦！' : '💡 记住啦：') + q.explain;
+        exp.style.display = 'block';
+        setTimeout(() => {
+          overlay.classList.remove('show');
+          engine.resolveQuizSun(right);
+        }, 1400);
+      };
+      opts.appendChild(b);
+    });
+    overlay.classList.add('show');
+  },
+  onResult(res) {
+    document.getElementById('res-title').textContent = res.title;
+    document.getElementById('res-stars').textContent = res.win ? '★'.repeat(res.stars) + '☆'.repeat(3 - res.stars) : '';
+    document.getElementById('res-desc').textContent = res.desc;
+    document.getElementById('btn-next-lv').style.display = res.win ? 'inline-block' : 'none';
+    document.getElementById('result-overlay').classList.add('show');
+  }
+}, 'assets/pvz25d_lite/');
+
+engine.attachCanvas(canvas, ctx, window.devicePixelRatio || 1);
+
+function renderLobby() {
+  const p = window.storage.loadProfile();
+  const mistakes = Object.values(p.mistakes || {}).filter((m) => m.count > 0).length;
+  document.getElementById('btn-mistakes').textContent = mistakes ? `错题本(${mistakes})` : '错题本';
+
+  const tabsEl = document.getElementById('grade-tabs');
+  tabsEl.innerHTML = '';
+  ALL_GRADES.forEach((g) => {
+    const btn = document.createElement('button');
+    btn.className = 'grade-tab' + (g.grade === currentGradeNum ? ' active' : '');
+    btn.dataset.g = String(g.grade);
+    btn.textContent = g.name;
+    btn.onclick = () => { currentGradeNum = g.grade; window.storage.saveGrade(g.grade); renderLobby(); };
+    tabsEl.appendChild(btn);
+  });
+
+  currentGradeObj = ALL_GRADES.find((g) => g.grade === currentGradeNum) || ALL_GRADES[0];
+  const cardsEl = document.getElementById('level-cards-row');
+  cardsEl.innerHTML = '';
+  currentGradeObj.levels.forEach((lv, idx) => {
+    const s = (p.stars && p.stars[lv.id]) || 0;
+    const starText = s ? '★'.repeat(s) + '☆'.repeat(3 - s) : '☆☆☆';
+    const card = document.createElement('div');
+    card.className = 'level-card';
+    card.innerHTML = `
+      <div class="level-parchment">
+        <div><div class="level-title">${lv.title}</div><div class="level-sub">${lv.tag || lv.unit}</div></div>
+        <div class="level-art-wrap"><img src="${LOBBY_ART[idx % 3]}" alt="${lv.title}" /></div>
+        <div style="width:100%"><div class="level-stars">${starText}</div><button class="start-btn">开始</button></div>
+      </div>
+    `;
+    card.querySelector('.start-btn').onclick = () => startLevel(currentGradeObj, lv);
+    cardsEl.appendChild(card);
+  });
+}
+
+let renderedStepTab = 'slotA';
+
+function buildCardTray(level) {
+  const tabsBar = document.getElementById('step-tabs-bar');
+  tabsBar.innerHTML = '';
+  const hasB = level.cards.slotB && level.cards.slotB.length > 0;
+  const groups = [
+    { role: 'slotA', title: `① 先种 · ${(level.slotALabel || '基础').slice(0, 4)}(${(level.cards.slotA || []).length})`, list: level.cards.slotA || [] },
+    { role: 'slotB', title: `② 架桥 · 介母(${(level.cards.slotB || []).length})`, list: level.cards.slotB || [] },
+    { role: 'slotC', title: `${hasB ? '③' : '②'} 合体 · ${(level.slotCLabel || '韵母').slice(0, 5)}(${(level.cards.slotC || []).length})`, list: level.cards.slotC || [] }
+  ];
+
+  groups.forEach((grp) => {
+    if (!grp.list.length) return;
+    const b = document.createElement('button');
+    b.className = 'step-tab-btn ' + grp.role + (grp.role === 'slotA' ? ' active' : '');
+    b.dataset.role = grp.role;
+    b.textContent = grp.title;
+    b.onclick = () => {
+      renderedStepTab = grp.role;
+      engine.setActiveStepTab(grp.role);
+      renderStepTray(level, grp.role);
+    };
+    tabsBar.appendChild(b);
+  });
+
+  renderedStepTab = 'slotA';
+  renderStepTray(level, 'slotA');
+}
+
+function renderStepTray(level, role, hudOpt) {
+  const tray = document.getElementById('card-tray');
+  tray.innerHTML = '';
+  const list = (level.cards && level.cards[role]) || [];
+  const imgMap = {
+    slotA: 'assets/pvz25d_lite/plant_pea.png',
+    slotB: 'assets/pvz25d_lite/plant_torch.png',
+    slotC: 'assets/pvz25d_lite/plant_sunflower.png'
+  };
+  const hl = (hudOpt && hudOpt.highlightCardVals) || engine.highlightCardVals || [];
+  const sunNow = (hudOpt && typeof hudOpt.sun === 'number') ? hudOpt.sun : engine.sun;
+
+  list.forEach((val, idx) => {
+    const item = { uid: role + '_' + idx, role, val, img: imgMap[role], cost: 25 };
+    const card = document.createElement('div');
+    card.className = 'seed-card' + (sunNow < 25 ? ' disabled' : '') + (hl.includes(val) ? ' hint-glow' : '');
+    card.dataset.role = role;
+    card.dataset.uid = item.uid;
+    card.dataset.val = val;
+    card.dataset.cost = '25';
+    card.innerHTML = `<span class="seed-card-cost">25</span><img src="${item.img}" alt="${val}" /><div class="seed-card-label">${val}</div>`;
+
+    card.addEventListener('pointerdown', (ev) => {
+      if (engine.waitingIntro || engine.paused || engine.modalPaused) return;
+      draggingCard = { item, startX: ev.clientX, startY: ev.clientY, moved: false };
+    });
+    card.addEventListener('click', () => {
+      if (engine.waitingIntro || Date.now() < justDraggedUntil) return;
+      if (engine.selectedCard && engine.selectedCard.uid === item.uid) engine.selectCard(null);
+      else engine.selectCard(item);
+    });
+    tray.appendChild(card);
+  });
+}
+
+// 全局拖拽监听（拖动卡片显示半透明虚影，松手精准落格）
+window.addEventListener('pointermove', (ev) => {
+  const rect = canvas.getBoundingClientRect();
+  const vx = (ev.clientX - rect.left) * (1600 / rect.width);
+  const vy = (ev.clientY - rect.top) * (900 / rect.height);
+  if (engine.active && !engine.waitingIntro) engine.setHover(vx, vy);
+
+  if (!draggingCard) return;
+  if (!draggingCard.moved && Math.hypot(ev.clientX - draggingCard.startX, ev.clientY - draggingCard.startY) > 10) {
+    draggingCard.moved = true;
+    engine.selectCard(draggingCard.item);
+    document.getElementById('ghost-img').src = draggingCard.item.img;
+    document.getElementById('ghost-label').textContent = draggingCard.item.val;
+    document.getElementById('drag-ghost').style.display = 'block';
+  }
+  if (draggingCard.moved) {
+    const g = document.getElementById('drag-ghost');
+    g.style.left = ev.clientX + 'px';
+    g.style.top = ev.clientY + 'px';
+  }
+});
+
+window.addEventListener('pointerup', (ev) => {
+  if (!draggingCard) return;
+  const wasMoved = draggingCard.moved;
+  draggingCard = null;
+  document.getElementById('drag-ghost').style.display = 'none';
+  if (wasMoved && engine.active) {
+    justDraggedUntil = Date.now() + 180;
+    const rect = canvas.getBoundingClientRect();
+    const vx = (ev.clientX - rect.left) * (1600 / rect.width);
+    const vy = (ev.clientY - rect.top) * (900 / rect.height);
+    engine.handleTap(vx, vy);
+  }
+});
+
+function startLevel(gradeObj, levelObj) {
+  sound.init();
+  currentGradeObj = gradeObj;
+  currentLevelObj = levelObj;
+  buildCardTray(levelObj);
+  document.getElementById('result-overlay').classList.remove('show');
+  document.getElementById('pause-overlay').classList.remove('show');
+  document.getElementById('tone-wheel-overlay').classList.remove('show');
+  document.getElementById('lobby-screen').classList.replace('active', 'hidden');
+  document.getElementById('battle-screen').classList.replace('hidden', 'active');
+
+  engine.startLevel(gradeObj, levelObj, false);
+
+  // 弹出开局关卡简报（此时不刷怪，让孩子看懂再点开始）
+  document.getElementById('intro-title').textContent = `【${gradeObj.name}】${levelObj.title}`;
+  document.getElementById('intro-goal').textContent = levelObj.goal || levelObj.unit;
+  document.getElementById('intro-tip').textContent = '💡 小豆博士秘籍：' + (levelObj.coachTip || '① 先种蓝色卡 → ② 选金色卡点在它身上合体进化！');
+  const box = document.getElementById('intro-targets');
+  box.innerHTML = engine.targets.slice(0, 6).map((t) => `<span class="intro-chip">${t.label}</span>`).join('');
+  document.getElementById('intro-overlay').classList.add('show');
+}
+
+function confirmIntroStart() {
+  document.getElementById('intro-overlay').classList.remove('show');
+  engine.confirmIntro();
+}
+
+function resumeGame() {
+  document.getElementById('pause-overlay').classList.remove('show');
+  engine.setPaused(false);
+}
+
+function replayCurrent() {
+  document.getElementById('result-overlay').classList.remove('show');
+  document.getElementById('pause-overlay').classList.remove('show');
+  engine.startLevel(currentGradeObj, currentLevelObj, true);
+}
+
+function playNext() {
+  const idx = currentGradeObj.levels.findIndex((l) => l.id === currentLevelObj.id);
+  const next = currentGradeObj.levels[idx + 1] || currentGradeObj.levels[0];
+  startLevel(currentGradeObj, next);
+}
+
+function backToLobby() {
+  engine.stop();
+  document.getElementById('result-overlay').classList.remove('show');
+  document.getElementById('pause-overlay').classList.remove('show');
+  document.getElementById('intro-overlay').classList.remove('show');
+  document.getElementById('battle-screen').classList.replace('active', 'hidden');
+  document.getElementById('lobby-screen').classList.replace('hidden', 'active');
+  renderLobby();
+}
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {});
+  } else {
+    document.exitFullscreen && document.exitFullscreen().catch(() => {});
+  }
+}
+
+canvas.addEventListener('click', (e) => {
+  if (Date.now() < justDraggedUntil) return;
+  const rect = canvas.getBoundingClientRect();
+  const vx = (e.clientX - rect.left) * (1600 / rect.width);
+  const vy = (e.clientY - rect.top) * (900 / rect.height);
+  engine.handleTap(vx, vy);
+});
+
+document.getElementById('btn-hint').onclick = () => engine.triggerHint();
+document.getElementById('btn-shovel').onclick = () => engine.toggleShovel();
+document.getElementById('btn-slow').onclick = () => engine.toggleSlow();
+document.getElementById('btn-ult').onclick = () => engine.triggerUltimate();
+document.getElementById('btn-sound').onclick = () => {
+  sound.sfxOn = !sound.sfxOn;
+  sound.voiceOn = sound.sfxOn;
+  document.getElementById('btn-sound').textContent = sound.sfxOn ? '🔊' : '🔇';
+};
+document.getElementById('btn-pause').onclick = () => {
+  if (engine.waitingIntro) return;
+  engine.setPaused(true);
+  document.getElementById('pause-overlay').classList.add('show');
+};
+
+// 键盘快捷键：Space 暂停 · H 提示 · Esc 取消选中/铲子
+window.addEventListener('keydown', (e) => {
+  if (!engine.active || engine.waitingIntro) return;
+  if (e.code === 'Space') {
+    e.preventDefault();
+    if (engine.paused) resumeGame();
+    else { engine.setPaused(true); document.getElementById('pause-overlay').classList.add('show'); }
+  } else if (e.key === 'h' || e.key === 'H') {
+    engine.triggerHint();
+  } else if (e.key === 'Escape') {
+    engine.selectCard(null);
+    if (engine.shovelMode) engine.toggleShovel();
+  }
+});
+
+function openModal(type) {
+  const p = window.storage.loadProfile();
+  const titleEl = document.getElementById('modal-title');
+  const bodyEl = document.getElementById('modal-body');
+  if (type === 'help') {
+    titleEl.textContent = '📖 3秒学会：玩法与操作说明';
+    bodyEl.innerHTML = `<ul>
+      <li><b>三步轻松合体</b>：顶部卡槽已分好颜色——先选<b>①蓝色卡</b>种在草坪上，再选<b>②/③金色卡</b>点（或直接拖）到刚种好的植物身上即可合体进化！</li>
+      <li><b>拖拽 & 点选都可以</b>：既可以把卡片直接拖到草坪上，也可以先点卡再点草坪，选中合体卡时能合体的植物会自动亮金光。</li>
+      <li><b>四声调 & 精准破盾</b>：拼音关合体时会弹出四声调大轮盘；拼对字牌对应的植物才能击破护盾，点一下合体好的植物会大声朗读！</li>
+      <li><b>卡住了点「💡提示」</b>：点 1 次显示木牌线索，点 2 次直接点亮该用的卡片并标出第几行！</li>
+      <li><b>贴心工具与大招</b>：种错了用<b>「🪓铲子」</b>铲掉；低年级可开<b>「🐢慢速」</b>；连续合体攒满<b>「⚡大招」</b>可一键全屏清场；天降<b>「🌟智慧太阳」</b>答对暴击 +80 阳光！</li>
+      <li><b>快捷键</b>：空格键暂停 · <code>H</code> 提示 · <code>Esc</code> 取消选中。</li>
+    </ul>`;
+  } else if (type === 'handbook') {
+    const items = Object.values(p.handbook || {});
+    titleEl.textContent = `🌱 植物字词图鉴（已收集 ${items.length} 个）`;
+    bodyEl.innerHTML = items.length
+      ? items.map((it) => `<p><b>【${it.grade}年级】${it.display}</b> ${it.subDisplay || ''}（合体 ${it.count} 次）</p>`).join('')
+      : '<p>还没有收集到字词，快进草坪把植物合体进化吧！</p>';
+  } else if (type === 'mistakes') {
+    const list = Object.values(p.mistakes || {}).filter((m) => m.count > 0);
+    titleEl.textContent = `🛡️ 错题宿敌本（${list.length} 题）`;
+    bodyEl.innerHTML = list.length
+      ? list.map((m) => `<p><b>【${m.grade}年级】木牌「${m.boardText}」</b> → 提示：${m.hint || m.targetKey}</p>`).join('')
+      : '<p>太棒了！当前没有积压错题，继续保持！</p>';
+  } else {
+    const t = p.today || {};
+    titleEl.textContent = '📊 今日家长学习战报';
+    bodyEl.innerHTML = `<p>📅 统计日期：${t.date || '今日'}</p><p>🏆 今日通关：${t.levelsCleared || 0} 关</p><p>🌱 合体收集字词：${t.wordsCollected || 0} 个</p><p>🌟 智慧太阳答对：${t.quizRightCount || 0} 题</p><p>🛡️ 攻克错题宿敌：${t.mistakesFixed || 0} 题</p>`;
+  }
+  document.getElementById('modal-overlay').classList.add('show');
+}
+function closeModal() { document.getElementById('modal-overlay').classList.remove('show'); }
+
+let lastTs = performance.now();
+function loop(ts) {
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+  if (engine.active) {
+    engine.update(dt);
+    engine.render();
+  }
+  requestAnimationFrame(loop);
+}
+
+renderLobby();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
